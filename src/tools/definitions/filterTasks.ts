@@ -3,7 +3,7 @@ import { filterTasks } from '../primitives/filterTasks.js';
 import { taskNodeSchema } from './sharedOutputSchemas.js';
 import type { ToolHandlerExtra } from './toolHandler.js';
 
-// 任务状态枚举
+// Task status enum
 const TaskStatusEnum = z.enum([
   'Available',
   'Next',
@@ -14,22 +14,22 @@ const TaskStatusEnum = z.enum([
   'Dropped',
 ]);
 
-// 透视范围枚举
+// Perspective scope enum
 const PerspectiveEnum = z.enum(['inbox', 'flagged', 'all']);
 
 export const schema = z.object({
-  // 🎯 任务状态过滤
+  // 🎯 Task status filters
   taskStatus: z
     .array(TaskStatusEnum)
     .optional()
     .describe('Filter by task status. Can specify multiple statuses'),
 
-  // 📍 透视范围
+  // 📍 Perspective scope
   perspective: PerspectiveEnum.optional().describe(
     'Limit search to specific perspective: inbox, flagged, all tasks',
   ),
 
-  // 📁 项目/标签过滤
+  // 📁 Project/tag filters
   projectFilter: z
     .string()
     .optional()
@@ -45,7 +45,7 @@ export const schema = z.object({
       'Set to true for exact tag name match, false for partial (default: false)',
     ),
 
-  // 📅 截止日期过滤
+  // 📅 Due date filters
   dueBefore: z
     .string()
     .optional()
@@ -63,7 +63,7 @@ export const schema = z.object({
   dueThisMonth: z.boolean().optional().describe('Show tasks due this month'),
   overdue: z.boolean().optional().describe('Show overdue tasks only'),
 
-  // 🚀 推迟日期过滤
+  // 🚀 Defer date filters
   deferBefore: z
     .string()
     .optional()
@@ -86,7 +86,7 @@ export const schema = z.object({
     .optional()
     .describe('Show tasks whose defer date has passed (now available)'),
 
-  // 🗓 计划日期过滤
+  // 🗓 Planned date filters
   plannedBefore: z
     .string()
     .optional()
@@ -109,7 +109,7 @@ export const schema = z.object({
     .optional()
     .describe('Show tasks planned for this month'),
 
-  // ✅ 完成日期过滤
+  // ✅ Completion date filters
   completedBefore: z
     .string()
     .optional()
@@ -132,7 +132,7 @@ export const schema = z.object({
     .optional()
     .describe('Show tasks completed this month'),
 
-  // 🆕 创建日期过滤
+  // 🆕 Creation date filters
   createdBefore: z
     .string()
     .optional()
@@ -146,7 +146,7 @@ export const schema = z.object({
       'Show tasks created strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)',
     ),
 
-  // 🔄 修改日期过滤
+  // 🔄 Modification date filters
   modifiedBefore: z
     .string()
     .optional()
@@ -160,7 +160,7 @@ export const schema = z.object({
       'Show tasks last modified strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)',
     ),
 
-  // 🚩 其他维度
+  // 🚩 Other criteria
   flagged: z.boolean().optional().describe('Filter by flagged status'),
   searchText: z.string().optional().describe('Search in task names and notes'),
   hasEstimate: z
@@ -172,7 +172,7 @@ export const schema = z.object({
   hasNote: z.boolean().optional().describe('Filter tasks that have notes'),
   inInbox: z.boolean().optional().describe('Filter tasks in inbox'),
 
-  // 📊 输出控制
+  // 📊 Output controls
   limit: z
     .number()
     .max(1000)

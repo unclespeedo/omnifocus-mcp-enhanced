@@ -12,7 +12,7 @@ test('buildPerspectiveTaskTree groups by project and preserves nested children',
     { id: 'i1', name: 'Inbox Root', project: null, parent: null, tags: ['home'], note: 'line1\nline2', completed: false },
   ];
 
-  const tree = buildPerspectiveTaskTree(tasks as any[], { hideCompleted: true, inboxLabel: '收件箱' });
+  const tree = buildPerspectiveTaskTree(tasks as any[], { hideCompleted: true, inboxLabel: 'Inbox' });
   assert.equal(tree.rootTasks.length, 3);
 
   const alpha = tree.projectGroups.find((group) => group.projectName === 'Alpha');
@@ -26,7 +26,7 @@ test('buildPerspectiveTaskTree groups by project and preserves nested children',
   assert.deepEqual(alpha!.rootTasks[0].displayTags, ['#focus']);
   assert.equal(alpha!.rootTasks[0].note, 'parent note');
 
-  const inbox = tree.projectGroups.find((group) => group.projectName === '收件箱');
+  const inbox = tree.projectGroups.find((group) => group.projectName === 'Inbox');
   assert.ok(inbox);
   assert.equal(inbox!.rootTasks.length, 1);
   assert.equal(inbox!.rootTasks[0].id, 'i1');
@@ -43,8 +43,8 @@ test('perspective tree prefers full tag paths', () => {
         tags: [
           {
             id: 'tag-member',
-            name: '守一',
-            path: '团队 / 守一',
+            name: '\u5b88\u4e00',
+            path: '\u56e2\u961f / \u5b88\u4e00',
           },
         ],
       },
@@ -52,7 +52,7 @@ test('perspective tree prefers full tag paths', () => {
     { hideCompleted: true },
   );
 
-  assert.deepEqual(tree.rootTasks[0].displayTags, ['#团队 / 守一']);
+  assert.deepEqual(tree.rootTasks[0].displayTags, ['#\u56e2\u961f / \u5b88\u4e00']);
 });
 
 test('buildPerspectiveTaskTree tolerates self-parent cycle by keeping node as root', () => {

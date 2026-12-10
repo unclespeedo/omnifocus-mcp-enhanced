@@ -25,7 +25,7 @@ function findCustomPerspective(id, name) {
   return null;
 }
 
-// Full path so a leaf tag such as "守一" under "团队" is unambiguous.
+// Full path so a leaf tag such as "Focus" under "Team" is unambiguous.
 // eslint-disable-next-line no-unused-vars
 function perspectiveTagPath(tag) {
   const parts = [tag.name];

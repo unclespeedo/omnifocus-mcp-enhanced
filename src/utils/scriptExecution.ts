@@ -161,7 +161,7 @@ export async function executeOmniFocusScript(scriptPath: string, args?: any): Pr
 
       // Replace any hardcoded parameters in the script with injected ones
       scriptContent = scriptContent.replace(
-        /let perspectiveName = "今日工作安排"; \/\/ Hardcode for testing/,
+        /let perspectiveName = "\u4eca\u65e5\u5de5\u4f5c\u5b89\u6392"; \/\/ Hardcode for testing/,
         'let perspectiveName = injectedArgs.perspectiveName || null;'
       );
       scriptContent = scriptContent.replace(
