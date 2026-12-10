@@ -23,6 +23,7 @@ export interface OmnifocusTask {
     active: boolean;
     
     // Dates
+    addedDate: string | null;
     dueDate: string | null;
     deferDate: string | null;
     plannedDate: string | null;
@@ -74,6 +75,7 @@ export interface OmnifocusProject {
   effectiveDueDate: string | null;
   effectiveDeferDate: string | null;
   effectivePlannedDate: string | null;
+  addedDate: string | null;
   dueDate: string | null;
   deferDate: string | null;
   plannedDate: string | null;
@@ -83,6 +85,16 @@ export interface OmnifocusProject {
   tasks: string[]; // Task IDs
   flagged?: boolean;
   estimatedMinutes?: number | null;
+  // Review fields
+  nextReviewDate: string | null;
+  lastReviewDate: string | null;
+  // OmniJS exposes only steps and unit on Project.ReviewInterval. AppleScript
+  // has a third `fixed` field, but it is unreachable here, so it is not
+  // reported rather than reported as a constant false.
+  reviewInterval: {
+    steps: number;
+    unit: "days" | "weeks" | "months" | "years";
+  } | null;
 }
 
 export interface OmnifocusFolder {
@@ -94,6 +106,16 @@ export interface OmnifocusFolder {
   subfolders: string[]; // Subfolder IDs
 }
 
+export type RepetitionScheduleType = 'Regularly' | 'FromCompletion';
+export type RepetitionAnchorDateKey = 'DueDate' | 'DeferDate' | 'PlannedDate';
+
+export interface RepetitionRuleInfo {
+  ruleString: string;
+  scheduleType: RepetitionScheduleType;
+  anchorDateKey: RepetitionAnchorDateKey;
+  catchUpAutomatically: boolean;
+}
+
 export interface OmnifocusTag {
   id: string;
   name: string;
@@ -101,4 +123,5 @@ export interface OmnifocusTag {
   active: boolean;
   allowsNextAction: boolean;
   tasks: string[]; // Task IDs
+  childrenAreMutuallyExclusive?: boolean;
 }

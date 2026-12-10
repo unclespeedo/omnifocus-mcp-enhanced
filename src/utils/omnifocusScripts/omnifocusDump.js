@@ -8,6 +8,26 @@
           if (!date) return null;
           return date.toISOString();
         }
+
+        function getAddedDate(object) {
+          try {
+            if (object.added) {
+              return formatDate(object.added);
+            }
+          } catch {
+            // Continue to root-task fallback for objects that expose added elsewhere.
+          }
+
+          try {
+            if (object.task && object.task.added) {
+              return formatDate(object.task.added);
+            }
+          } catch {
+            // Fall through to null.
+          }
+
+          return null;
+        }
     
         // Helper function to safely get enum values - Simplified with direct mapping
         const taskStatusMap = {
@@ -35,6 +55,27 @@
         function getEnumValue(enumObj, mapObj) {
           if (enumObj === null || enumObj === undefined) return null;
           return mapObj[enumObj] || "Unknown";
+        }
+
+        const repetitionScheduleTypeMap = {
+          [Task.RepetitionScheduleType.Regularly]: "Regularly",
+          [Task.RepetitionScheduleType.FromCompletion]: "FromCompletion"
+        };
+
+        function serializeRepetition(item) {
+          let rule = null;
+          try {
+            rule = item.repetitionRule || null;
+          } catch (error) {
+            rule = null;
+          }
+          if (!rule) return { isRepeating: false, ruleString: null, scheduleType: null };
+
+          return {
+            isRepeating: true,
+            ruleString: rule.ruleString || null,
+            scheduleType: getEnumValue(rule.scheduleType, repetitionScheduleTypeMap)
+          };
         }
 
         function serializeAttachment(wrapper, index) {
@@ -98,6 +139,7 @@
             const projectData = {
               id: projectId,
               name: project.name,
+              addedDate: getAddedDate(project),
               status: getEnumValue(project.status, projectStatusMap),
               folderID: project.parentFolder ? project.parentFolder.id.primaryKey : null,
               sequential: project.task.sequential || false,
@@ -189,6 +231,7 @@
               const taskData = {
                 id: task.id.primaryKey,
                 name: task.name,
+                addedDate: getAddedDate(task),
                 note: task.note || "",
                 taskStatus: getEnumValue(task.taskStatus, taskStatusMap),
                 flagged: task.flagged,
@@ -209,7 +252,8 @@
                 attachments: (task.attachments || []).map((wrapper, index) => serializeAttachment(wrapper, index)),
                 linkedFileURLs: (task.linkedFileURLs || [])
                   .map(fileUrl => serializeLinkedFileURL(fileUrl))
-                  .filter(Boolean)
+                  .filter(Boolean),
+                repetition: serializeRepetition(task)
               };
     
               // Add task to export

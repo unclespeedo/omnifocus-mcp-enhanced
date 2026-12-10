@@ -16,6 +16,17 @@ export namespace Task {
     Fixed,
     None
   }
+
+  export enum RepetitionScheduleType {
+    Regularly,
+    FromCompletion
+  }
+
+  export enum AnchorDateKey {
+    DeferDate,
+    DueDate,
+    PlannedDate
+  }
 }
 export namespace Project {
   export enum Status {
@@ -48,6 +59,7 @@ export interface TaskMinimal extends DatabaseObject {
   note: string;
   flagged: boolean;
   taskStatus: Task.Status;
+  added: Date | null;
   dueDate: Date | null;
   deferDate: Date | null;
   plannedDate: Date | null;
@@ -67,6 +79,7 @@ export interface ProjectMinimal extends DatabaseObject {
   name: string;
   note: string;
   status: Project.Status;
+  added: Date | null;
   dueDate: Date | null;
   deferDate: Date | null;
   plannedDate: Date | null;
@@ -79,6 +92,10 @@ export interface ProjectMinimal extends DatabaseObject {
   parentFolder: FolderMinimal | null;
   tags: TagMinimal[];
   tasks: TaskMinimal[];
+  // Review fields (OmniFocus native)
+  nextReviewDate: Date | null;
+  lastReviewDate: Date | null;
+  reviewInterval: any; // OmniFocus Project.ReviewInterval object
 }
 export interface FolderMinimal extends DatabaseObject {
   name: string;
@@ -90,4 +107,5 @@ export interface TagMinimal extends DatabaseObject {
   status: Tag.Status;
   parent: TagMinimal | null;
   active: boolean;
+  childrenAreMutuallyExclusive?: boolean;
 }

@@ -12,7 +12,7 @@ test('buildPerspectiveTaskTree groups by project and preserves nested children',
     { id: 'i1', name: 'Inbox Root', project: null, parent: null, tags: ['home'], note: 'line1\nline2', completed: false },
   ];
 
-  const tree = buildPerspectiveTaskTree(tasks as any[], { hideCompleted: true, inboxLabel: 'Inbox' });
+  const tree = buildPerspectiveTaskTree(tasks as any[], { hideCompleted: true, inboxLabel: '收件箱' });
   assert.equal(tree.rootTasks.length, 3);
 
   const alpha = tree.projectGroups.find((group) => group.projectName === 'Alpha');
@@ -26,10 +26,33 @@ test('buildPerspectiveTaskTree groups by project and preserves nested children',
   assert.deepEqual(alpha!.rootTasks[0].displayTags, ['#focus']);
   assert.equal(alpha!.rootTasks[0].note, 'parent note');
 
-  const inbox = tree.projectGroups.find((group) => group.projectName === 'Inbox');
+  const inbox = tree.projectGroups.find((group) => group.projectName === '收件箱');
   assert.ok(inbox);
   assert.equal(inbox!.rootTasks.length, 1);
   assert.equal(inbox!.rootTasks[0].id, 'i1');
+});
+
+test('perspective tree prefers full tag paths', () => {
+  const tree = buildPerspectiveTaskTree(
+    [
+      {
+        id: 'nested',
+        name: 'Nested tag task',
+        project: 'Alpha',
+        parent: null,
+        tags: [
+          {
+            id: 'tag-member',
+            name: '守一',
+            path: '团队 / 守一',
+          },
+        ],
+      },
+    ],
+    { hideCompleted: true },
+  );
+
+  assert.deepEqual(tree.rootTasks[0].displayTags, ['#团队 / 守一']);
 });
 
 test('buildPerspectiveTaskTree tolerates self-parent cycle by keeping node as root', () => {
@@ -37,7 +60,7 @@ test('buildPerspectiveTaskTree tolerates self-parent cycle by keeping node as ro
     { id: 'self', name: 'Self Loop', project: 'Alpha', parent: 'self', tags: [], note: '', completed: false },
   ];
 
-  const tree = buildPerspectiveTaskTree(tasks as any[], { hideCompleted: true });
+  const tree = buildPerspectiveTaskTree(tasks, { hideCompleted: true });
   assert.equal(tree.rootTasks.length, 1);
   assert.equal(tree.rootTasks[0].id, 'self');
   assert.equal(tree.rootTasks[0].children.length, 0);

@@ -1,22 +1,29 @@
 import { executeOmniFocusScript } from '../../utils/scriptExecution.js';
+import {
+  dedupeExpandedTopLevelTasks,
+  formatTaskTreeNode,
+  TaskTag,
+  TaskTreeNode,
+} from './taskTreeFormatter.js';
+import { decodeFilterTasksCursor, encodeFilterTasksCursor } from './filterTasksCursor.js';
 
 export interface FilterTasksOptions {
-  // 🎯 Task status filter
+  // 🎯 任务状态过滤
   taskStatus?: string[];
 
-  // 📍 Perspective scope
+  // 📍 透视范围
   perspective?: 'inbox' | 'flagged' | 'all' | 'custom';
 
-  // 💫 Custom perspective parameters
-  customPerspectiveName?: string;
-  customPerspectiveId?: string;
+  // 💫 自定义透视参数
+  // Native custom perspective membership is read through get_tasks with
+  // source=custom; combining it with arbitrary filters is not valid.
 
-  // 📁 Project/tag filters
+  // 📁 项目/标签过滤
   projectFilter?: string;
   tagFilter?: string | string[];
   exactTagMatch?: boolean;
 
-  // 📅 Due date filters
+  // 📅 截止日期过滤
   dueBefore?: string;
   dueAfter?: string;
   dueToday?: boolean;
@@ -24,21 +31,21 @@ export interface FilterTasksOptions {
   dueThisMonth?: boolean;
   overdue?: boolean;
 
-  // 🚀 Defer date filters
+  // 🚀 推迟日期过滤
   deferBefore?: string;
   deferAfter?: string;
   deferToday?: boolean;
   deferThisWeek?: boolean;
   deferAvailable?: boolean;
 
-  // 🗓 Planned date filters
+  // 🗓 计划日期过滤
   plannedBefore?: string;
   plannedAfter?: string;
   plannedToday?: boolean;
   plannedThisWeek?: boolean;
   plannedThisMonth?: boolean;
 
-  // ✅ Completion date filters
+  // ✅ 完成日期过滤
   completedBefore?: string;
   completedAfter?: string;
   completedToday?: boolean;
@@ -46,7 +53,15 @@ export interface FilterTasksOptions {
   completedThisWeek?: boolean;
   completedThisMonth?: boolean;
 
-  // 🚩 Other dimensions
+  // 🆕 创建日期过滤
+  createdBefore?: string;
+  createdAfter?: string;
+
+  // 🔄 修改日期过滤
+  modifiedBefore?: string;
+  modifiedAfter?: string;
+
+  // 🚩 其他维度
   flagged?: boolean;
   searchText?: string;
   hasEstimate?: boolean;
@@ -55,299 +70,46 @@ export interface FilterTasksOptions {
   hasNote?: boolean;
   inInbox?: boolean;
 
-  // 📊 Output controls
+  // 📊 输出控制
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  showSubtasks?: boolean;
+  maxSubtaskDepth?: number;
+  outputMode?: 'detailed' | 'compact';
+  cursor?: string;
 }
 
-function parseDate(value?: string | null): Date | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  return isNaN(parsed.getTime()) ? null : parsed;
+/**
+ * Structured result plus the rendered text. The text is built exactly as before;
+ * only the return shape changed, so the data no longer has to be re-derived by
+ * parsing prose.
+ */
+export interface FilterTasksResult {
+  tasks: TaskTreeNode[];
+  matchedCount: number;
+  totalCount: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+  text: string;
 }
 
-function startOfDay(date: Date): Date {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-function isDateInTodayRange(date: Date): boolean {
-  const todayStart = startOfDay(new Date());
-  const tomorrowStart = new Date(todayStart);
-  tomorrowStart.setDate(todayStart.getDate() + 1);
-  return date >= todayStart && date < tomorrowStart;
-}
-
-function isDateInCurrentWeek(date: Date): boolean {
-  const today = new Date();
-  const currentDay = today.getDay(); // Sunday = 0
-  const mondayOffset = (currentDay + 6) % 7;
-  const weekStart = startOfDay(today);
-  weekStart.setDate(today.getDate() - mondayOffset);
-
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 7);
-
-  return date >= weekStart && date < weekEnd;
-}
-
-function isDateInCurrentMonth(date: Date): boolean {
-  const now = new Date();
-  return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-}
-
-function normalizeTaskTagNames(task: any): string[] {
-  if (!Array.isArray(task?.tags)) {
-    return [];
-  }
-
-  return task.tags
-    .map((tag: any) => {
-      if (typeof tag === 'string') return tag;
-      if (tag && typeof tag.name === 'string') return tag.name;
-      return '';
-    })
-    .filter((name: string) => name.trim() !== '')
-    .map((name: string) => name.toLowerCase());
-}
-
-function matchesTagFilter(task: any, tagFilters: string[], exactTagMatch: boolean): boolean {
-  const taskTagNames = normalizeTaskTagNames(task);
-  if (taskTagNames.length === 0) return false;
-
-  return tagFilters.some(filterTag => {
-    return taskTagNames.some(taskTagName => {
-      if (exactTagMatch) {
-        return taskTagName === filterTag;
-      }
-      return taskTagName.includes(filterTag);
-    });
-  });
-}
-
-function shouldApplyClientSideFilters(options: FilterTasksOptions): boolean {
-  return Boolean(
-    options.tagFilter ||
-    options.dueToday ||
-    options.dueThisWeek ||
-    options.dueThisMonth ||
-    options.overdue ||
-    options.dueBefore ||
-    options.dueAfter ||
-    options.deferToday ||
-    options.deferThisWeek ||
-    options.deferAvailable ||
-    options.deferBefore ||
-    options.deferAfter ||
-    options.plannedToday ||
-    options.plannedThisWeek ||
-    options.plannedThisMonth ||
-    options.plannedBefore ||
-    options.plannedAfter
-  );
-}
-
-function sortTasks(tasks: any[], sortBy: string, sortOrder: 'asc' | 'desc'): any[] {
-  const copy = [...tasks];
-  const direction = sortOrder === 'desc' ? -1 : 1;
-
-  const compareDate = (a: any, b: any, key: 'dueDate' | 'deferDate' | 'plannedDate' | 'completedDate') => {
-    const dateA = parseDate(a?.[key]);
-    const dateB = parseDate(b?.[key]);
-    const valueA = dateA ? dateA.getTime() : Number.POSITIVE_INFINITY;
-    const valueB = dateB ? dateB.getTime() : Number.POSITIVE_INFINITY;
-    return (valueA - valueB) * direction;
+function textOnlyResult(text: string): FilterTasksResult {
+  return {
+    tasks: [],
+    matchedCount: 0,
+    totalCount: 0,
+    hasMore: false,
+    nextCursor: null,
+    text,
   };
-
-  copy.sort((a: any, b: any) => {
-    switch (sortBy) {
-      case 'dueDate':
-        return compareDate(a, b, 'dueDate');
-      case 'deferDate':
-        return compareDate(a, b, 'deferDate');
-      case 'plannedDate':
-        return compareDate(a, b, 'plannedDate');
-      case 'completedDate':
-        return compareDate(a, b, 'completedDate');
-      case 'flagged': {
-        const flaggedA = a?.flagged ? 1 : 0;
-        const flaggedB = b?.flagged ? 1 : 0;
-        return (flaggedA - flaggedB) * direction;
-      }
-      case 'project': {
-        const projectA = (a?.projectName || '').toLowerCase();
-        const projectB = (b?.projectName || '').toLowerCase();
-        return projectA.localeCompare(projectB) * direction;
-      }
-      case 'name':
-      default: {
-        const nameA = (a?.name || '').toLowerCase();
-        const nameB = (b?.name || '').toLowerCase();
-        return nameA.localeCompare(nameB) * direction;
-      }
-    }
-  });
-
-  return copy;
 }
 
-export function applyClientSideFilters(tasks: any[], options: FilterTasksOptions): any[] {
-  let filteredTasks = tasks;
-
-  if (options.tagFilter) {
-    const exactTagMatch = options.exactTagMatch ?? false;
-    const rawFilters = Array.isArray(options.tagFilter) ? options.tagFilter : [options.tagFilter];
-    const normalizedFilters = rawFilters
-      .map(tag => tag.trim().toLowerCase())
-      .filter(tag => tag.length > 0);
-
-    if (normalizedFilters.length > 0) {
-      filteredTasks = filteredTasks.filter(task =>
-        matchesTagFilter(task, normalizedFilters, exactTagMatch)
-      );
-    }
-  }
-
-  if (options.dueToday) {
-    filteredTasks = filteredTasks.filter(task => {
-      const dueDate = parseDate(task?.dueDate);
-      return dueDate ? isDateInTodayRange(dueDate) : false;
-    });
-  }
-
-  if (options.dueThisWeek) {
-    filteredTasks = filteredTasks.filter(task => {
-      const dueDate = parseDate(task?.dueDate);
-      return dueDate ? isDateInCurrentWeek(dueDate) : false;
-    });
-  }
-
-  if (options.dueThisMonth) {
-    filteredTasks = filteredTasks.filter(task => {
-      const dueDate = parseDate(task?.dueDate);
-      return dueDate ? isDateInCurrentMonth(dueDate) : false;
-    });
-  }
-
-  if (options.overdue) {
-    const todayStart = startOfDay(new Date());
-    filteredTasks = filteredTasks.filter(task => {
-      const dueDate = parseDate(task?.dueDate);
-      return dueDate ? dueDate < todayStart : false;
-    });
-  }
-
-  if (options.dueBefore) {
-    const dueBefore = parseDate(options.dueBefore);
-    if (dueBefore) {
-      filteredTasks = filteredTasks.filter(task => {
-        const dueDate = parseDate(task?.dueDate);
-        return dueDate ? dueDate < dueBefore : false;
-      });
-    }
-  }
-
-  if (options.dueAfter) {
-    const dueAfter = parseDate(options.dueAfter);
-    if (dueAfter) {
-      filteredTasks = filteredTasks.filter(task => {
-        const dueDate = parseDate(task?.dueDate);
-        return dueDate ? dueDate > dueAfter : false;
-      });
-    }
-  }
-
-  if (options.deferToday) {
-    filteredTasks = filteredTasks.filter(task => {
-      const deferDate = parseDate(task?.deferDate);
-      return deferDate ? isDateInTodayRange(deferDate) : false;
-    });
-  }
-
-  if (options.deferThisWeek) {
-    filteredTasks = filteredTasks.filter(task => {
-      const deferDate = parseDate(task?.deferDate);
-      return deferDate ? isDateInCurrentWeek(deferDate) : false;
-    });
-  }
-
-  if (options.deferBefore) {
-    const deferBefore = parseDate(options.deferBefore);
-    if (deferBefore) {
-      filteredTasks = filteredTasks.filter(task => {
-        const deferDate = parseDate(task?.deferDate);
-        return deferDate ? deferDate < deferBefore : false;
-      });
-    }
-  }
-
-  if (options.deferAfter) {
-    const deferAfter = parseDate(options.deferAfter);
-    if (deferAfter) {
-      filteredTasks = filteredTasks.filter(task => {
-        const deferDate = parseDate(task?.deferDate);
-        return deferDate ? deferDate > deferAfter : false;
-      });
-    }
-  }
-
-  if (options.deferAvailable) {
-    const now = new Date();
-    filteredTasks = filteredTasks.filter(task => {
-      const deferDate = parseDate(task?.deferDate);
-      return !deferDate || deferDate <= now;
-    });
-  }
-
-  if (options.plannedToday) {
-    filteredTasks = filteredTasks.filter(task => {
-      const plannedDate = parseDate(task?.plannedDate);
-      return plannedDate ? isDateInTodayRange(plannedDate) : false;
-    });
-  }
-
-  if (options.plannedThisWeek) {
-    filteredTasks = filteredTasks.filter(task => {
-      const plannedDate = parseDate(task?.plannedDate);
-      return plannedDate ? isDateInCurrentWeek(plannedDate) : false;
-    });
-  }
-
-  if (options.plannedThisMonth) {
-    filteredTasks = filteredTasks.filter(task => {
-      const plannedDate = parseDate(task?.plannedDate);
-      return plannedDate ? isDateInCurrentMonth(plannedDate) : false;
-    });
-  }
-
-  if (options.plannedBefore) {
-    const plannedBefore = parseDate(options.plannedBefore);
-    if (plannedBefore) {
-      filteredTasks = filteredTasks.filter(task => {
-        const plannedDate = parseDate(task?.plannedDate);
-        return plannedDate ? plannedDate < plannedBefore : false;
-      });
-    }
-  }
-
-  if (options.plannedAfter) {
-    const plannedAfter = parseDate(options.plannedAfter);
-    if (plannedAfter) {
-      filteredTasks = filteredTasks.filter(task => {
-        const plannedDate = parseDate(task?.plannedDate);
-        return plannedDate ? plannedDate > plannedAfter : false;
-      });
-    }
-  }
-
-  return filteredTasks;
-}
-
-export async function filterTasks(options: FilterTasksOptions = {}): Promise<string> {
+export async function filterTasks(
+  options: FilterTasksOptions = {},
+): Promise<FilterTasksResult> {
   try {
-    // Set default values
+    // 设置默认值
     const {
       perspective = 'all',
       exactTagMatch = false,
@@ -355,26 +117,35 @@ export async function filterTasks(options: FilterTasksOptions = {}): Promise<str
       sortBy = 'name',
       sortOrder = 'asc'
     } = options;
+    const continuation = options.cursor
+      ? decodeFilterTasksCursor(options.cursor, options)
+      : undefined;
 
-    const needsClientSideFiltering = shouldApplyClientSideFilters(options);
-    const needsClientSideSorting = !['name', 'completedDate'].includes(sortBy);
-    const sourceLimit = (needsClientSideFiltering || needsClientSideSorting) ? Math.max(limit * 20, 1000) : limit;
-
-    // Run the standard filter script
+    // The OmniJS script is the single source of truth for filtering, sorting,
+    // counting, and limiting. Keeping those operations inside OmniFocus avoids
+    // truncating large databases before client-side filters are applied.
     const result = await executeOmniFocusScript('@filterTasks.js', {
       ...options,
       perspective,
       exactTagMatch,
-      limit: sourceLimit,
+      limit,
       sortBy,
-      sortOrder
+      sortOrder,
+      continuation
     });
 
+    // Hoisted so the structured result can carry what the text describes.
+    let displayedTasks: TaskTreeNode[] = [];
+    let matchedCount = 0;
+    let totalCount = 0;
+    let hasMore = false;
+    let nextCursor: string | null = null;
+
     if (typeof result === 'string') {
-      return result;
+      return textOnlyResult(result);
     }
 
-    // If the result is an object, format it
+    // 如果结果是对象，格式化它
     if (result && typeof result === 'object') {
       const data = result as any;
 
@@ -382,38 +153,53 @@ export async function filterTasks(options: FilterTasksOptions = {}): Promise<str
         throw new Error(data.error);
       }
 
-      // Format the filter results
+      // 格式化过滤结果
       let output = `# 🔍 FILTERED TASKS\n\n`;
 
-      // Show a summary of the filter conditions
+      // 显示过滤条件摘要
       const filterSummary = buildFilterSummary(options);
       if (filterSummary) {
         output += `**Filter**: ${filterSummary}\n\n`;
       }
 
       if (data.tasks && Array.isArray(data.tasks)) {
-        const postFilteredTasks = applyClientSideFilters(data.tasks, options);
-        const sortedTasks = sortTasks(postFilteredTasks, sortBy, sortOrder);
-        const limitedTasks = sortedTasks.slice(0, limit);
-        const taskCount = limitedTasks.length;
-        const totalCount = sortedTasks.length;
+        const matchedTasks = data.tasks as TaskTreeNode[];
+        const limitedTasks = dedupeExpandedTopLevelTasks(matchedTasks, options.showSubtasks === true);
+        const taskCount = matchedTasks.length;
+        totalCount = typeof data.filteredCount === 'number'
+          ? data.filteredCount
+          : taskCount;
+        displayedTasks = limitedTasks;
+        matchedCount = taskCount;
+        hasMore = data.hasMore === true;
 
         if (taskCount === 0) {
           output += '🎯 No tasks match your filter criteria.\n';
 
-          // Offer some suggestions
+          // 提供一些建议
           output += '\n**Tips**:\n';
           output += '- Try broadening your search criteria\n';
           output += '- Check if tasks exist in the specified project/tags\n';
-          output += '- Use `get_inbox_tasks` or `get_flagged_tasks` for basic views\n';
+          output += '- Use `get_tasks --source inbox` or `get_tasks --source flagged` for basic views\n';
         } else {
           output += `Found ${taskCount} task${taskCount === 1 ? '' : 's'}`;
           if (taskCount < totalCount) {
-            output += ` (showing first ${taskCount} of ${totalCount})`;
+            output += options.cursor
+              ? ` (showing a page of ${totalCount} current matches)`
+              : ` (showing first ${taskCount} of ${totalCount})`;
           }
           output += ':\n\n';
+          if (options.cursor || data.hasMore) {
+            output += `Page: ${taskCount} task${taskCount === 1 ? '' : 's'}\n`;
+            if (data.hasMore) output += 'More results available.\n';
+            output += '\n';
+          }
 
-          // Group tasks by project for display
+          if (limitedTasks.length !== taskCount) {
+            output += `Displayed as ${limitedTasks.length} task tree${limitedTasks.length === 1 ? '' : 's'} to avoid duplicate subtasks.\n\n`;
+          }
+
+          // 按项目分组显示任务
           const tasksByProject = groupTasksByProject(limitedTasks);
 
           tasksByProject.forEach((tasks, projectName) => {
@@ -421,8 +207,10 @@ export async function filterTasks(options: FilterTasksOptions = {}): Promise<str
               output += `## 📁 ${projectName}\n`;
             }
 
-            tasks.forEach((task: any) => {
-              output += formatTask(task);
+            tasks.forEach((task: TaskTreeNode) => {
+              output += options.outputMode === 'compact'
+                ? formatCompactTaskTreeNode(task, options.showSubtasks === true)
+                : formatTaskTreeNode(task, '', { showSubtasks: options.showSubtasks });
               output += '\n';
             });
 
@@ -431,24 +219,76 @@ export async function filterTasks(options: FilterTasksOptions = {}): Promise<str
             }
           });
 
-          // Show sorting info
+          // 显示排序信息
           output += `\n📊 **Sorted by**: ${sortBy} (${sortOrder})\n`;
+          if (data.hasMore && data.lastSortTuple) {
+            nextCursor = encodeFilterTasksCursor(options, {
+              sortBy,
+              sortOrder,
+              lastValue: data.lastSortTuple.value ?? null,
+              lastId: data.lastSortTuple.id,
+            });
+            output += `Next cursor: ${nextCursor}\n`;
+          }
         }
       } else {
         output += 'No task data available\n';
       }
 
-      return output;
+      return {
+        tasks: displayedTasks,
+        matchedCount,
+        totalCount,
+        hasMore,
+        nextCursor,
+        text: output,
+      };
     }
 
-    return 'Unexpected result format from OmniFocus';
+    return textOnlyResult('Unexpected result format from OmniFocus');
   } catch (error) {
     console.error('Error in filterTasks:', error);
     throw new Error(`Failed to filter tasks: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
-// Build a summary of the filter conditions
+function compactMetadata(task: TaskTreeNode): string {
+  const values: string[] = [`ID: ${task.id}`];
+  if (task.taskStatus) values.push(`status: ${task.taskStatus}`);
+  values.push(`project: ${task.projectName || (task.inInbox ? 'Inbox' : 'No Project')}`);
+  if (task.dueDate) values.push(`due: ${new Date(task.dueDate).toLocaleDateString()}`);
+  if (task.deferDate) values.push(`defer: ${new Date(task.deferDate).toLocaleDateString()}`);
+  if (task.plannedDate) values.push(`planned: ${new Date(task.plannedDate).toLocaleDateString()}`);
+  if (task.flagged) values.push('flagged');
+  if (task.estimatedMinutes) values.push(`estimate: ${task.estimatedMinutes}m`);
+  values.push(`${task.childrenCount || 0} ${(task.childrenCount || 0) === 1 ? 'subtask' : 'subtasks'}`);
+  return values.join(' | ');
+}
+
+function formatCompactChild(task: TaskTreeNode, prefix: string, isLast: boolean): string {
+  const branch = isLast ? '└──' : '├──';
+  let output = `${prefix}${branch} ${task.name} [${compactMetadata(task)}]\n`;
+  const continuation = prefix + (isLast ? '    ' : '│   ');
+  (task.children || []).forEach((child, index) => {
+    output += formatCompactChild(child, continuation, index === task.children!.length - 1);
+  });
+  if (task.childrenTruncated && (task.childrenCount || 0) > (task.children?.length || 0)) {
+    output += `${continuation}… ${(task.childrenCount || 0) - (task.children?.length || 0)} subtask(s) not expanded\n`;
+  }
+  return output;
+}
+
+export function formatCompactTaskTreeNode(task: TaskTreeNode, showSubtasks: boolean): string {
+  let output = `${task.name} [${compactMetadata(task)}]\n`;
+  if (showSubtasks) {
+    (task.children || []).forEach((child, index) => {
+      output += formatCompactChild(child, '', index === task.children!.length - 1);
+    });
+  }
+  return output;
+}
+
+// 构建过滤条件摘要
 function buildFilterSummary(options: FilterTasksOptions): string {
   const conditions: string[] = [];
 
@@ -483,6 +323,11 @@ function buildFilterSummary(options: FilterTasksOptions): string {
   else if (options.completedThisWeek) conditions.push('Completed: This Week');
   else if (options.completedThisMonth) conditions.push('Completed: This Month');
 
+  if (options.createdBefore) conditions.push(`Created Before: ${options.createdBefore}`);
+  if (options.createdAfter) conditions.push(`Created After: ${options.createdAfter}`);
+  if (options.modifiedBefore) conditions.push(`Modified Before: ${options.modifiedBefore}`);
+  if (options.modifiedAfter) conditions.push(`Modified After: ${options.modifiedAfter}`);
+
   if (options.deferAvailable) conditions.push('Defer: Available');
   else if (options.deferToday) conditions.push('Defer: Today');
   else if (options.deferThisWeek) conditions.push('Defer: This Week');
@@ -512,7 +357,7 @@ function buildFilterSummary(options: FilterTasksOptions): string {
   return conditions.length > 0 ? conditions.join(' | ') : '';
 }
 
-// Group tasks by project
+// 按项目分组任务
 function groupTasksByProject(tasks: any[]): Map<string, any[]> {
   const grouped = new Map<string, any[]>();
 
@@ -528,17 +373,17 @@ function groupTasksByProject(tasks: any[]): Map<string, any[]> {
   return grouped;
 }
 
-// Format a single task
+// 格式化单个任务
 function formatTask(task: any): string {
   let output = '';
 
-  // Basic task info
+  // 任务基本信息
   const flagSymbol = task.flagged ? '🚩 ' : '';
   const statusEmoji = getStatusEmoji(task.taskStatus);
 
   output += `${statusEmoji} ${flagSymbol}${task.name}`;
 
-  // Date info
+  // 日期信息
   const dateInfo: string[] = [];
   if (task.dueDate) {
     const dueDateStr = new Date(task.dueDate).toLocaleDateString();
@@ -565,7 +410,7 @@ function formatTask(task: any): string {
     output += ` [${dateInfo.join(', ')}]`;
   }
 
-  // Additional info
+  // 其他信息
   const additionalInfo: string[] = [];
 
   if (task.taskStatus && task.taskStatus !== 'Available') {
@@ -588,21 +433,23 @@ function formatTask(task: any): string {
 
   output += '\n';
 
-  // Task note
+  // 任务备注
   if (task.note && task.note.trim()) {
     output += `  📝 ${task.note.trim()}\n`;
   }
 
-  // Tags
+  // 标签
   if (task.tags && task.tags.length > 0) {
-    const tagNames = task.tags.map((tag: any) => tag.name).join(', ');
+    const tagNames = task.tags
+      .map((tag: TaskTag) => tag.path || tag.name)
+      .join(', ');
     output += `  🏷 ${tagNames}\n`;
   }
 
   return output;
 }
 
-// Get the emoji for a task status
+// 获取状态对应的emoji
 function getStatusEmoji(status: string): string {
   const statusMap: { [key: string]: string } = {
     Available: '⚪',

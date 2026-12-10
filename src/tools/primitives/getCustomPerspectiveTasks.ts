@@ -5,6 +5,7 @@ import {
   PerspectiveProjectGroup,
   PerspectiveTaskNode
 } from './perspectiveTaskTree.js';
+import { TaskReadResult, TaskTreeNode } from './taskTreeFormatter.js';
 
 export interface GetCustomPerspectiveTasksOptions {
   perspectiveName: string;
@@ -16,7 +17,38 @@ export interface GetCustomPerspectiveTasksOptions {
   groupByProject?: boolean;
 }
 
-export async function getCustomPerspectiveTasks(options: GetCustomPerspectiveTasksOptions): Promise<string> {
+export interface GetCustomPerspectiveTasksResult extends TaskReadResult {
+  /** Total the perspective reported, which can exceed the rendered tasks. */
+  totalCount: number;
+}
+
+/**
+ * The perspective script serializes its own node type. Map it onto the shared
+ * task shape so every get_tasks source returns tasks that look the same.
+ */
+function toTaskTreeNode(node: PerspectiveTaskNode): TaskTreeNode {
+  return {
+    id: node.id,
+    name: node.name,
+    note: node.note,
+    flagged: node.flagged,
+    dueDate: node.dueDate,
+    deferDate: node.deferDate,
+    plannedDate: node.plannedDate,
+    estimatedMinutes: node.estimatedMinutes,
+    projectName: node.projectName,
+    parentId: node.parentId,
+    completed: node.completed,
+    dropped: node.dropped,
+    completionDate: node.completionDate,
+    creationDate: node.creationDate,
+    tags: node.tags.map((name) => ({ name })),
+    childrenCount: node.children.length,
+    children: node.children.map(toTaskTreeNode),
+  };
+}
+
+export async function getCustomPerspectiveTasks(options: GetCustomPerspectiveTasksOptions): Promise<GetCustomPerspectiveTasksResult> {
   const {
     perspectiveName,
     hideCompleted = true,
@@ -25,7 +57,7 @@ export async function getCustomPerspectiveTasks(options: GetCustomPerspectiveTas
   } = options;
 
   if (!perspectiveName) {
-    return '❌ **Error**: Perspective name cannot be empty';
+    return { tasks: [], totalCount: 0, text: '❌ **错误**: 透视名称不能为空' };
   }
 
   try {
@@ -41,25 +73,48 @@ export async function getCustomPerspectiveTasks(options: GetCustomPerspectiveTas
     const allTasks = Object.values(data.taskMap || {}) as any[];
     const tree = buildPerspectiveTaskTree(allTasks, {
       hideCompleted,
-      inboxLabel: 'Inbox'
+      inboxLabel: '收件箱'
     });
 
+    const totalCount = data.count || tree.flatTasks.length;
+    const tasks = tree.flatTasks.map(toTaskTreeNode);
+
     if (tree.flatTasks.length === 0) {
-      return `**Perspective Tasks: ${perspectiveName}**\n\nNo ${hideCompleted ? 'incomplete ' : ''}tasks.`;
+      return {
+        tasks: [],
+        totalCount,
+        text: `**透视任务：${perspectiveName}**\n\n暂无${hideCompleted ? '未完成' : ''}任务。`,
+      };
     }
 
     if (displayMode === 'task_tree') {
-      return formatTaskTree(perspectiveName, tree.rootTasks, tree.flatTasks.length, data.count || tree.flatTasks.length);
+      return {
+        tasks,
+        totalCount,
+        text: formatTaskTree(perspectiveName, tree.rootTasks, tree.flatTasks.length, totalCount),
+      };
     }
 
     if (displayMode === 'flat') {
-      return formatFlatTasks(perspectiveName, tree.flatTasks, limit, data.count || tree.flatTasks.length);
+      return {
+        tasks,
+        totalCount,
+        text: formatFlatTasks(perspectiveName, tree.flatTasks, limit, totalCount),
+      };
     }
 
-    return formatProjectTree(perspectiveName, tree.projectGroups, tree.flatTasks.length, data.count || tree.flatTasks.length);
+    return {
+      tasks,
+      totalCount,
+      text: formatProjectTree(perspectiveName, tree.projectGroups, tree.flatTasks.length, totalCount),
+    };
   } catch (error) {
     console.error('Error in getCustomPerspectiveTasks:', error);
-    return `❌ **Error**: ${error instanceof Error ? error.message : String(error)}`;
+    return {
+      tasks: [],
+      totalCount: 0,
+      text: `❌ **错误**: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
@@ -68,7 +123,7 @@ function parseScriptResult(result: unknown): any {
     try {
       return JSON.parse(result);
     } catch (_error) {
-      throw new Error(`Failed to parse string result: ${result}`);
+      throw new Error(`解析字符串结果失败: ${result}`);
     }
   }
 
@@ -76,7 +131,7 @@ function parseScriptResult(result: unknown): any {
     return result;
   }
 
-  throw new Error(`Script execution returned an invalid result type: ${typeof result}, value: ${result}`);
+  throw new Error(`脚本执行返回了无效的结果类型: ${typeof result}, 值: ${result}`);
 }
 
 function formatProjectTree(
@@ -86,12 +141,12 @@ function formatProjectTree(
   totalCount: number
 ): string {
   const lines: string[] = [];
-  lines.push(`## Perspective Tasks: ${perspectiveName}`);
+  lines.push(`## 透视任务：${perspectiveName}`);
   lines.push('');
-  lines.push(`**Mode: Project Tree** · ${visibleCount} visible tasks`);
+  lines.push(`**模式：项目树** · 可见任务 ${visibleCount}`);
 
   groups.forEach((group) => {
-    const heading = group.projectName === 'Inbox' ? '### 📥 Inbox' : `### 📁 ${group.projectName}`;
+    const heading = group.projectName === '收件箱' ? '### 📥 收件箱' : `### 📁 ${group.projectName}`;
     lines.push('');
     lines.push(heading);
     lines.push('');
@@ -100,7 +155,7 @@ function formatProjectTree(
 
   if (totalCount > visibleCount) {
     lines.push('');
-    lines.push(`💡 Found ${totalCount} tasks in total, showing ${visibleCount}.`);
+    lines.push(`💡 共找到 ${totalCount} 个任务，当前显示 ${visibleCount} 个。`);
   }
 
   return lines.join('\n');
@@ -113,15 +168,15 @@ function formatTaskTree(
   totalCount: number
 ): string {
   const lines: string[] = [];
-  lines.push(`## Perspective Tasks: ${perspectiveName}`);
+  lines.push(`## 透视任务：${perspectiveName}`);
   lines.push('');
-  lines.push(`**Mode: Task Tree** · ${visibleCount} visible tasks`);
+  lines.push(`**模式：任务树** · 可见任务 ${visibleCount}`);
   lines.push('');
   renderTaskNodes(rootTasks, lines, '', true);
 
   if (totalCount > visibleCount) {
     lines.push('');
-    lines.push(`💡 Found ${totalCount} tasks in total, showing ${visibleCount}.`);
+    lines.push(`💡 共找到 ${totalCount} 个任务，当前显示 ${visibleCount} 个。`);
   }
 
   return lines.join('\n');
@@ -136,9 +191,9 @@ function formatFlatTasks(
   const displayTasks = limit > 0 ? tasks.slice(0, limit) : tasks;
 
   const lines: string[] = [];
-  lines.push(`## Perspective Tasks: ${perspectiveName}`);
+  lines.push(`## 透视任务：${perspectiveName}`);
   lines.push('');
-  lines.push(`**Mode: Flat List** · showing ${displayTasks.length} / ${tasks.length}`);
+  lines.push(`**模式：平铺列表** · 显示 ${displayTasks.length} / ${tasks.length}`);
   lines.push('');
 
   displayTasks.forEach((task, index) => {
@@ -150,7 +205,7 @@ function formatFlatTasks(
   });
 
   if (totalCount > displayTasks.length) {
-    lines.push(`💡 Found ${totalCount} tasks in total, showing ${displayTasks.length}.`);
+    lines.push(`💡 共找到 ${totalCount} 个任务，当前显示 ${displayTasks.length} 个。`);
   }
 
   return lines.join('\n').trimEnd();
@@ -178,7 +233,7 @@ function renderTaskNodes(
     }
 
     if (ancestry.has(task.id)) {
-      lines.push(detailPrefix + '⚠️ Circular reference detected, stopped expanding');
+      lines.push(detailPrefix + '⚠️ 检测到循环引用，已停止展开');
       return;
     }
 
@@ -199,28 +254,28 @@ function formatTaskDetails(task: PerspectiveTaskNode, includeProject: boolean): 
   const details: string[] = [];
 
   if (includeProject && task.projectName) {
-    details.push(`Project: ${task.projectName}`);
+    details.push(`项目: ${task.projectName}`);
   }
 
   if (task.dueDate) {
-    details.push(`Due: ${formatDate(task.dueDate)}`);
+    details.push(`截止: ${formatDate(task.dueDate)}`);
   }
 
   if (task.deferDate) {
-    details.push(`Defer: ${formatDate(task.deferDate)}`);
+    details.push(`推迟: ${formatDate(task.deferDate)}`);
   }
 
   if (task.plannedDate) {
-    details.push(`Planned: ${formatDate(task.plannedDate)}`);
+    details.push(`计划: ${formatDate(task.plannedDate)}`);
   }
 
   if (typeof task.estimatedMinutes === 'number') {
     const hours = Math.floor(task.estimatedMinutes / 60);
     const minutes = task.estimatedMinutes % 60;
     if (hours > 0) {
-      details.push(`Estimate: ${hours}h${minutes > 0 ? ` ${minutes}m` : ''}`);
+      details.push(`预估: ${hours}h${minutes > 0 ? ` ${minutes}m` : ''}`);
     } else {
-      details.push(`Estimate: ${minutes}m`);
+      details.push(`预估: ${minutes}m`);
     }
   }
 
@@ -228,7 +283,7 @@ function formatTaskDetails(task: PerspectiveTaskNode, includeProject: boolean): 
   if (note.length > 0) {
     const noteLines = note.split(/\r?\n/);
     noteLines.forEach((line, index) => {
-      details.push(index === 0 ? `Note: ${line}` : `      ${line}`);
+      details.push(index === 0 ? `备注: ${line}` : `      ${line}`);
     });
   }
 
@@ -240,5 +295,5 @@ function formatDate(value: string): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleDateString('en-CA');
+  return date.toLocaleDateString('zh-CN');
 }

@@ -36,32 +36,75 @@ OmniFocus 本身已经很强了，但它大多数时候仍然是一个需要你�
 
 如果 README 读到这里，你已经能感受到这个方向，那这段说明就有价值了。
 
-如果你想继续看这个项目接下来准备往哪里走，可以直接看[路线图](docs/roadmap/2026-02-25-batch-move-tasks-plan.zh.md)。
+如果你想继续看这个项目接下来准备往哪里走，可以直接看[路线图](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/roadmap/2026-02-25-batch-move-tasks-plan.zh.md)。
 
-## 🆕 最新版本
+## 🆕 版本发布
 
-- **v1.6.11** - 安全与依赖更新：升级 MCP SDK 至 1.29（修复全部 npm audit 安全公告），通过 NodeNext 模块解析修复 TypeScript 构建内存溢出，工具输出与描述改为英文，修复 `get_today_completed_tasks` 输出字面 `\n` 文本的问题，迁移到 `registerTool`，移除无用调试脚本，npm 包体积从 2.1 MB 减至约 300 kB，新增 `npm run smoke` 实时验证命令。
-- **v1.6.10** - 修复 `edit_item` 无法完成 Inbox 任务的问题，修复 AppleScript 对单引号/反斜杠等特殊字符的处理，修复特殊字符导致的 JSON 返回解析失败，并补充 `batch_add_items` / `mcporter` 的可直接运行示例与说明。
-- **v1.6.9** - 新增任务附件支持：`get_task_by_id` 会返回附件元信息，`dump_database` 导出附件/链接元信息，并新增 `read_task_attachment`，可在支持时直接把图片附件作为 MCP 图片内容返回。
-- **v1.6.6** - 新增 Planned Date（计划日期）全链路支持：创建/编辑/读取/过滤/排序/导出，包含 `plannedDate` / `newPlannedDate`。
+每个版本的完整说明见 [Releases 页面](https://github.com/jqlts1/omnifocus-mcp-enhanced/releases)。当前工具面：**26 个工具（其中 16 个带结构化输出）、6 个 Prompts、3 个 Resources**。
+
+| 版本 | 日期 | 主要变化 |
+| --- | --- | --- |
+| **v2.4.0** | 2026-08-05 | 五个「生成新 ID」的工具补上结构化输出：`add_omnifocus_task`、`add_project`、`duplicate_task`、`create_project_from_outline`、`mark_projects_reviewed`。创建之后再引用，不必再从句子里解析 ID。这几个工具在 OmniFocus 没有返回 ID 时也改为报错而非报成功，取代原先输出的 `id: undefined` |
+| **v2.3.0** | 2026-08-04 | 结构化输出：11 个工具在文本之外同时返回 MCP `structuredContent`，助手可以直接读到稳定 ID 和逐项结果，不必再解析散文。覆盖全部读取工具（`filter_tasks`、`get_tasks`、`get_projects`、`manage_folders`、`manage_tags`）、五个批量工具和 `count_tasks`。渲染文本保持不变 |
+| **v2.2.0** | 2026-08-04 | `batch_edit_items`——单次验证事务内批量修改最多 100 个任务或项目的字段、标签、相对日期偏移和项目复习周期，失败回滚。同时修复互斥标签组（此前从未真正移除过冲突的同组标签），并移除复习间隔输出中恒为 false 的 `fixed` 字段 |
+| **v2.1.1** | 2026-08-04 | 截止、推迟、计划日期保留具体时间，不再塌缩到零点 |
+| **v2.1.0** | 2026-07-31 | `manage_perspectives` 可读取、解释并编辑自定义透视的筛选规则；Skill CLI 提速 2.1 倍 |
+| **v2.0.0** | 2026-07-31 | **破坏性变更：** 41 个工具收敛为 25 个（`get_tasks`、`get_projects`、`manage_*`），旧工具名直接移除 |
+| **v1.21.0** | 2026-07-29 | `batch_complete_tasks`——单次验证事务最多完成 100 个任务，失败回滚 |
+| **v1.20.0** | 2026-07-29 | 重复规则处处可读可验证，创建时即可传入 `repetition` |
+| **v1.19.0** | 2026-07-28 | `create_project_from_outline` 把确认过的方案一次建成完整项目树 |
+| **v1.18.0** | 2026-07-28 | 可靠性：MCP SDK 1.30.0、Resource 快照有界、重建 `batch_remove_items` |
+| **v1.17.1** | 2026-07-27 | 迁移到现代 MCP 注册 API，运行时基线提到 Node.js 22，npm 包 2.27 MB → 117 KB |
+| **v1.17.0** | 2026-07-27 | `filter_tasks` 无状态游标分页 |
+| **v1.16.0** | 2026-07-27 | `daily_review` 改为先精确计数，输出容量与截止风险 |
+| **v1.15.0** | 2026-07-27 | `mark_projects_reviewed` 补齐每周回顾闭环 |
+| **v1.14.0** | 2026-07-27 | `batch_move_tasks` 提供完整预检的安全 Inbox 整理 |
+
+<details>
+<summary><b>更早的版本</b>（v1.13.1 及以前）</summary>
+
+| 版本 | 日期 | 主要变化 |
+| --- | --- | --- |
+| **v1.13.1** | 2026-07-26 | 服务端版本号改为从 `package.json` 读取，消除版本漂移 |
+| **v1.13.0** | 2026-07-26 | 读取接口支持任务树：子任务计数与 `showSubtasks` / `maxSubtaskDepth` |
+| **v1.12.0** | 2026-07-26 | `filter_tasks` / `count_tasks` 重建在统一 OmniJS 谓词上，新增 `get_projects` |
+| **v1.11.1** | 2026-07-26 | `install-skill` 默认装到当前项目，`--global` 可切回全局 |
+| **v1.11.0** | 2026-07-26 | 内置 `omnifocus-cli` Skill——用 shell 命令驱动，不必加载全部工具 schema |
+| **v1.10.0** | 2026-07-25 | 标签管理、任务通知，以及 MCP Prompts 和 Resources |
+| **v1.9.0** | 2026-07-25 | `append_to_note`、`count_tasks`、`duplicate_task` |
+| **v1.8.0** | 2026-07-25 | Folder 管理：创建、重命名、移动和查看嵌套文件夹（v2.0.0 起合并为 `manage_folders`） |
+| **v1.7.0** | 2026-07-24 | `set_repetition_rule`（OmniFocus 4.7+ ICS 规则）与 `exclusiveTags` |
+| **v1.6.10** | 2026-03-22 | 修复 Inbox 任务完成、AppleScript 转义与 JSON 转义 |
+| **v1.6.9** | 2026-03-17 | 任务附件支持：读取返回附件元数据，新增 `read_task_attachment` |
+| **v1.6.8** | 2026-02-25 | `move_task` 支持稳定移动，带重名与环路保护 |
+| **v1.6.6** | 2026-02-12 | Planned Date 全链路支持：创建、编辑、读取、筛选、排序、导出 |
+
+</details>
 
 ## ✨ 核心特性
 
 ### 🌟 **新功能：原生自定义透视访问**
+
 - **🎯 直接集成** - 通过 `Perspective.Custom` API 原生访问您的 OmniFocus 自定义透视
 - **🌳 层级显示** - 树状任务可视化，显示父子关系
 - **🧠 AI 优化** - 增强的工具描述防止 AI 混淆透视和标签概念
 - **⚡ 零配置** - 与您现有的自定义透视无缝工作
 
 ### 🏗️ **完整任务管理**
+
 - **🏗️ 完整子任务支持** - 创建带有父子关系的层级任务
 - **🔍 内置透视** - 访问收件箱、已标记、预测和基于标签的视图
 - **🚀 终极任务过滤器** - 超越 OmniFocus 原生功能的高级过滤
 - **🎯 批量操作** - 高效添加/删除多个任务
 - **📊 智能查询** - 通过 ID、名称或复杂条件查找任务
 - **🔄 完整 CRUD 操作** - 创建、读取、更新、删除任务和项目
+- **🌳 项目塑形** - 把确认过的文本方案安全创建为经过读回验证的完整项目树
+- **💬 MCP Prompts** - 6 个引导式工作流（每日、每周、Inbox、项目规划、项目塑形、任务健康扫描）
+- **🛠️ Agent Skill** - 本地 CLI 覆盖全部 26 个聚合工具，减少 AI 上下文占用
 - **📅 时间管理** - 截止日期、推迟日期、计划日期、估时和计划
 - **🏷️ 高级标签** - 基于标签的精确/模糊匹配过滤
+- **🚫 互斥标签** - 应用标签时自动遵守互斥标签组规则
+- **🔁 重复规则** - 完整支持 OmniFocus 4.7+ 重复任务（ICS 规则、重复方式、锚定日期、自动追平、结束日期、重复次数）
 - **🤖 AI 集成** - 与 Claude AI 无缝集成，实现智能工作流
 - **🖼️ 附件感知读取** - 先暴露备注附件和链接文件的元信息，再决定是否让 AI 继续查看附件内容
 
@@ -89,6 +132,40 @@ git clone https://github.com/jqlts1/omnifocus-mcp-enhanced.git
 cd omnifocus-mcp-enhanced
 npm install && npm run build
 claude mcp add omnifocus-enhanced -- node "/path/to/omnifocus-mcp-enhanced/dist/server.js"
+```
+
+### 安装 Claude Skill（默认仅当前项目）
+
+在希望使用 OmniFocus 的 Claude Code 项目根目录运行：
+
+```bash
+npx -y omnifocus-mcp-enhanced@latest install-skill
+```
+
+它会生成：
+
+```text
+当前项目/
+├── .claude/skills/omnifocus-cli/
+│   ├── SKILL.md
+│   └── bin/omnifocus-enhanced.cjs
+└── config/mcporter.json
+```
+
+只有确实希望所有项目都能使用时才执行：
+
+```bash
+npx -y omnifocus-mcp-enhanced@latest install-skill --global
+```
+
+安装器会以 `lifecycle: "keep-alive"` 注册 server，让多次调用复用同一个热进程，而不是每次重新解析 `npx -y` 并冷启；生成的 CLI 固定使用 Node 运行时，因此在 `PATH` 更窄的 shell 里同样可执行。
+
+升级 server 后请重新运行 `install-skill` 来刷新 CLI。不要用 `mcporter generate-cli --from <bundle>`（即使 `mcporter inspect-cli` 这样建议）：它的回放元数据会丢掉 `lifecycle`，从而静默关闭 keep-alive，让每条命令的耗时翻倍。
+
+keep-alive daemon 运行在生成 CLI 自己的配置上，所以直接执行 `mcporter daemon status` 读的是另一个文件，永远显示 “not running”。查看真正的 daemon：
+
+```bash
+npx -y mcporter@latest --config $(ls -t ~/.mcporter/generated/*.json | head -1) daemon status
 ```
 
 ## 📋 系统要求
@@ -120,66 +197,72 @@ claude mcp add omnifocus-enhanced -- node "/path/to/omnifocus-mcp-enhanced/dist/
 
 ## 💬 和大模型对话的示例
 
-下面这些说法，在 Claude Code 或其他支持 MCP 的客户端里都很适合直接用。
+**这才是这个 server 的主要用法。** 你不需要手动调工具——直接跟助手说话，由它决定调哪个。
+下面这些说法在 Claude Code、Claude Desktop 或任何接了同一个 server 的 MCP 客户端里都能直接用。
 
-### 1. 每日规划
-
-你可以直接说：
+### 安排今天
 
 ```text
-看看我今天的 Forecast 和已标记任务，然后告诉我今天最重要的 3 件事。
-优先考虑 60 分钟以内能完成的任务。
+看一下我的 Forecast 和旗标任务，告诉我今天最重要的三件事。
+优先选 60 分钟以内能做完的。
 ```
 
-### 2. 清理 Inbox
-
-你可以直接说：
-
 ```text
-帮我看一下 Inbox，把这些任务分成：
-1. 今天做
-2. 以后安排
-3. 应该升级成项目
-然后顺手把明显的项整理掉。
+打开我的自定义透视「今日工作安排」，帮我总结：
+- 哪些快到期了
+- 哪些看起来被卡住了
+- 哪些能很快做完
 ```
 
-### 3. 把一个想法变成项目
-
-你可以直接说：
+### 清理收件箱
 
 ```text
-创建一个项目，名字叫“春季 newsletter 发布”。
-把主要步骤拆成子任务，补上预计时间，并把最关键的一步设成 flagged。
+看一遍我的 Inbox，把任务分成三类：
+1. 今天就做
+2. 之后再排
+3. 应该变成项目
+然后把明显的那些帮我清掉。
 ```
 
-### 4. 使用自定义透视
-
-你可以直接说：
-
 ```text
-打开我的自定义透视“今日工作安排”，帮我总结：
-- 哪些快到期
-- 哪些像是卡住了
-- 哪些可以快速做完
+把这段会议记录变成 OmniFocus 任务，放到「Website Refresh」项目下。
+该用子任务的地方用子任务，任务名尽量短。
 ```
 
-### 5. 根据笔记批量创建任务
-
-你可以直接说：
+### 塑形和批量修改
 
 ```text
-把这段会议纪要整理成 OmniFocus 任务，放到“网站改版”项目下。
-该拆成子任务的就拆，任务名尽量简短。
+建一个叫「春季通讯发布」的项目。
+把主要子任务加上，估好工时，最关键的那步打上旗标。
 ```
 
-### 6. 只在需要时查看附件
-
-你可以直接说：
+```text
+「Website Refresh」整体延期一周。
+先把受影响的任务列给我看，我确认之后再把每个截止日期都往后推 7 天。
+```
 
 ```text
-找到“检查设计稿”这个任务。
+把「每周财务复盘」设成每周一上午 9 点重复，并在到期前 30 分钟提醒我。
+```
+
+### 回顾
+
+```text
+哪些项目该做回顾了？一个一个带我过，
+我确认一个你就标记一个为已回顾。
+```
+
+```text
+我的「Today」透视匹配到的东西太多了。
+先把它背后的筛选规则列出来，逐条解释是什么意思，先别改。
+```
+
+### 处理附件
+
+```text
+找到叫「Review design draft」的任务。
 先告诉我它有哪些附件。
-如果里面有图片，再帮我打开图片附件。
+只有确实存在图片附件时，才打开那个图片。
 ```
 
 ## 🧭 实用建议
@@ -191,395 +274,119 @@ claude mcp add omnifocus-enhanced -- node "/path/to/omnifocus-mcp-enhanced/dist/
 
 ## 🎯 核心功能
 
-### 1. 🏗️ 子任务管理
+| 能力 | 说明 | 主要工具 |
+| --- | --- | --- |
+| 🏗️ **子任务** | 任意深度的父子任务树，带可见子任务计数和按需展开 | `add_omnifocus_task`、`batch_add_items` |
+| 🔍 **透视视图** | Inbox、Flagged、Forecast、Tags 作为一等读取能力 | `get_tasks` |
+| 🌟 **自定义透视** | 不只读取自己的透视，还能编辑背后的筛选规则 | `get_tasks`（`source: "custom"`）、`manage_perspectives` |
+| 🚀 **任务筛选** | 日期、工时、备注、标签、状态统一在一个 OmniJS 谓词里，支持游标分页 | `filter_tasks`、`count_tasks` |
+| 🎯 **批量操作** | 单次事务最多 100 项，写前预检、写后验证、失败回滚 | `batch_add_items`、`batch_move_tasks`、`batch_complete_tasks`、`batch_edit_items`、`batch_remove_items` |
+| 📐 **项目塑形** | 一份确认过的方案一次建成完整项目树 | `create_project_from_outline` |
+| 🔁 **重复任务** | ICS 重复规则可读可写，逐字段验证 | `set_repetition_rule` |
+| 🗂️ **Folder 与标签** | 嵌套层级，带环路保护和互斥标签组 | `manage_folders`、`manage_tags` |
+| 📋 **回顾流程** | 使用 OmniFocus 原生回顾元数据，批量标记并验证 | `get_projects`、`mark_projects_reviewed` |
+| 🖼️ **附件** | 先看元数据，需要时才打开图片 | `read_task_attachment` |
+| 📤 **结构化输出** | 11 个工具在文本旁同时返回 `structuredContent`，ID 与逐项结果以数据形式到达 | `filter_tasks`、`get_tasks`、`get_projects`、`manage_folders`、`manage_tags`、`count_tasks`、五个 `batch_*` |
 
-轻松创建复杂的任务层级：
+每一行对应的可运行示例都在 **[示例大全](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.zh.md)**。
 
-```json
-// 通过父任务名称创建子任务
-{
-  "name": "分析竞争对手关键词",
-  "parentTaskName": "SEO 策略",
-  "note": "重点关注前 10 名竞争对手",
-  "dueDate": "2025-01-15",
-  "estimatedMinutes": 120,
-  "tags": ["SEO", "研究"]
-}
+## 🛠️ 完整工具参考——26 个工具
 
-// 通过父任务 ID 创建子任务
-{
-  "name": "编写内容大纲",
-  "parentTaskId": "loK2xEAY4H1",
-  "flagged": true,
-  "estimatedMinutes": 60
-}
-```
+### 任务和项目操作
 
-### 2. 🔍 透视视图
-
-程序化访问所有主要 OmniFocus 透视：
-
-```bash
-# 收件箱透视
-get_inbox_tasks {"hideCompleted": true}
-
-# 已标记任务
-get_flagged_tasks {"projectFilter": "SEO 项目"}
-
-# 预测（未来 7 天）
-get_forecast_tasks {"days": 7, "hideCompleted": true}
-
-# 按标签查找任务
-get_tasks_by_tag {"tagName": "AI", "exactMatch": false}
-```
-
-### 3. 🚀 终极任务过滤器
-
-创建任何可想象的透视，使用高级过滤：
-
-```bash
-# 时间管理视图（本周截止的 30 分钟任务）
-filter_tasks {
-  "taskStatus": ["Available", "Next"],
-  "estimateMax": 30,
-  "dueThisWeek": true
-}
-
-# 深度工作视图（60+ 分钟带备注的任务）
-filter_tasks {
-  "estimateMin": 60,
-  "hasNote": true,
-  "taskStatus": ["Available"]
-}
-
-# 计划日期视图（今天计划任务）
-filter_tasks {
-  "plannedToday": true,
-  "sortBy": "plannedDate"
-}
-
-# 项目逾期任务
-filter_tasks {
-  "projectFilter": "网站重设计",
-  "taskStatus": ["Overdue", "DueSoon"]
-}
-```
-
-### 4. 🌟 **新功能：原生自定义透视访问**
-
-通过层级任务显示访问您的 OmniFocus 自定义透视：
-
-```bash
-# 🌟 新功能：列出所有自定义透视
-list_custom_perspectives {"format": "detailed"}
-
-# 🌳 新功能：项目树视图（默认）
-get_custom_perspective_tasks {
-  "perspectiveName": "今日工作安排",  # 您的自定义透视名称
-  "displayMode": "project_tree",    # project_tree | task_tree | flat
-  "hideCompleted": true
-}
-
-# 全局任务树（等价于旧参数 showHierarchy=true）
-get_custom_perspective_tasks {
-  "perspectiveName": "今日复盘",
-  "displayMode": "task_tree"
-}
-
-# 平铺视图（等价于旧参数 groupByProject=false）
-get_custom_perspective_tasks {
-  "perspectiveName": "本周项目",
-  "displayMode": "flat"
-}
-```
-
-**功能强大的原因：**
-- ✅ **原生集成** - 直接使用 OmniFocus `Perspective.Custom` API
-- ✅ **树状结构** - 使用 ├─、└─ 符号显示父子任务关系
-- ✅ **项目优先分组** - 先按项目分组，再展示子任务层级
-- ✅ **信息表达清晰** - 任务树中默认展示完整备注与 `#标签`
-- ✅ **AI 友好** - 增强的描述防止工具选择混淆
-- ✅ **专业输出** - 清晰、可读的任务层级
-
-### 5. 🎯 批量操作
-
-高效管理多个任务：
-
-```json
-{
-  "items": [
-    {
-      "type": "task",
-      "name": "网站技术 SEO",
-      "projectName": "SEO 项目",
-      "note": "优化技术方面"
-    },
-    {
-      "type": "task",
-      "name": "页面速度优化",
-      "parentTaskName": "网站技术 SEO",
-      "estimatedMinutes": 180,
-      "flagged": true
-    },
-    {
-      "type": "task",
-      "name": "移动端响应式",
-      "parentTaskName": "网站技术 SEO",
-      "estimatedMinutes": 90
-    }
-  ]
-}
-```
-
-`mcporter` 调用提示：
-
-```bash
-# 复杂数组 / 嵌套对象，建议明确使用 --args JSON
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "网站技术 SEO",
-      "projectName": "SEO 项目"
-    }
-  ]
-}'
-```
-
-如果某条子任务传了 `parentTaskId` 或 `parentTaskName`，就不要再传 `projectName`。子任务会自动继承父任务所在项目。
-
-可直接运行的 `mcporter` 示例：
-
-```bash
-# 1）批量创建项目下的顶层任务
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "父任务：分类A",
-      "projectName": "OmniFocus MCP 批量测试"
-    },
-    {
-      "type": "task",
-      "name": "父任务：分类B",
-      "projectName": "OmniFocus MCP 批量测试"
-    }
-  ]
-}'
-```
-
-```bash
-# 2）单次批量里同时创建父任务和子任务
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "父任务：分类A",
-      "projectName": "OmniFocus MCP 批量测试"
-    },
-    {
-      "type": "task",
-      "name": "子任务：A1",
-      "parentTaskName": "父任务：分类A"
-    }
-  ]
-}'
-```
-
-```bash
-# 3）更稳妥的两步法：父任务已存在时，再批量创建多个子任务
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "子任务：A1",
-      "parentTaskName": "父任务：分类A"
-    },
-    {
-      "type": "task",
-      "name": "子任务：A2",
-      "parentTaskName": "父任务：分类A"
-    },
-    {
-      "type": "task",
-      "name": "子任务：B1",
-      "parentTaskName": "父任务：分类B"
-    }
-  ]
-}'
-```
-
-下面这种写法会失败，这属于预期行为：
-
-```bash
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "子任务：A1",
-      "projectName": "OmniFocus MCP 批量测试",
-      "parentTaskName": "父任务：分类A"
-    }
-  ]
-}'
-```
-
-因为子任务必须继承父任务所在项目，不能再单独传 `projectName`。
-
-### 6. 🖼️ 附件查看
-
-先读取任务和附件元信息，再按需打开具体附件：
-
-```bash
-# 读取任务详情和附件元信息
-get_task_by_id {
-  "taskId": "abc123"
-}
-
-# 打开 get_task_by_id 返回的某个附件
-read_task_attachment {
-  "taskId": "abc123",
-  "attachmentId": "embedded-1"
-}
-```
-
-`get_task_by_id` 现在会返回附件 ID、名称、推断出的 MIME 类型、来源（`embedded` 或 `linked`）以及可用时的大小。`read_task_attachment` 会尽量把图片作为 MCP 图片内容直接返回，这样 AI 客户端可以直接查看图片，而不是只能读一段 base64 文本。
-
-## 🛠️ 完整工具参考
-
-### 📊 数据库与任务管理
-1. **dump_database** - 获取 OmniFocus 数据库状态
-2. **add_omnifocus_task** - 创建任务（增强子任务支持）
-3. **add_project** - 创建项目
+1. **dump_database** - 导出 OmniFocus 数据库
+2. **add_omnifocus_task** - 创建单个任务，支持子任务与重复规则
+3. **add_project** - 创建单个项目
 4. **remove_item** - 删除任务或项目
-5. **edit_item** - 编辑任务或项目（现已支持任务转移：项目/父任务/Inbox）
-6. **move_task** - 将已有任务转移到项目/父任务/Inbox
-7. **batch_add_items** - 批量添加（增强子任务支持）
-8. **batch_remove_items** - 批量删除
-9. **get_task_by_id** - 查询任务信息，并返回附件元信息
-10. **read_task_attachment** - 读取 `get_task_by_id` 返回的任务附件
+5. **edit_item** - 编辑或调整任务/项目位置
+6. **move_task** - 移动单个任务
+7. **batch_move_tasks** - 原子移动用户确认的任务集合
+8. **batch_complete_tasks** - 原子完成或恢复最多 100 个任务
+9. **batch_edit_items** - 原子修改最多 100 个任务或项目的字段、标签与项目复习周期，支持相对日期偏移
+10. **batch_add_items** - 批量创建任务或项目
+11. **batch_remove_items** - 原子删除用户确认的项目集合
+12. **create_project_from_outline** - 创建并验证完整项目树
+13. **get_task_by_id** - 读取单个任务及附件元信息
+14. **read_task_attachment** - 读取任务报告的某个附件
+15. **get_tasks** - 通过 `source` 读取 Inbox、Flagged、Forecast、Tag 或自定义透视任务
+16. **filter_tasks** - 按状态、日期、项目、标签和文本等筛选；`{ "completedToday": true }` 可查看今日完成
+17. **get_projects** - 读取所有项目，或使用 `view=due_for_review` 读取待回顾项目
+18. **mark_projects_reviewed** - 原子标记用户确认的项目为已回顾
+19. **set_repetition_rule** - 设置、更新或清除任务重复规则
 
-### 🔍 内置透视工具
-11. **get_inbox_tasks** - 收件箱透视
-12. **get_flagged_tasks** - 已标记透视
-13. **get_forecast_tasks** - 预测透视（包含截止/推迟/计划日期任务数据）
-14. **get_tasks_by_tag** - 基于标签的过滤
-15. **filter_tasks** - 无限组合的终极过滤
+### 组织与生产力
 
-### 🌟 自定义透视工具（新功能）
-16. **list_custom_perspectives** - 🌟 **新功能**：列出所有自定义透视及详情
-17. **get_custom_perspective_tasks** - 🌟 **新功能**：访问自定义透视，支持层级显示
+20. **manage_perspectives** - `list`、`get` 或 `update` 自定义透视及其筛选规则
+21. **manage_folders** - `list`、`get`、`add`、`edit` 或 `remove` Folder
+22. **manage_tags** - `list`、`search`、`add`、`edit` 或 `remove` Tag
+23. **manage_task_notifications** - `list`、`add` 或 `remove` 任务提醒
+24. **append_to_note** - 追加任务/项目备注，不覆盖原内容
+25. **count_tasks** - 使用筛选引擎统计任务
+26. **duplicate_task** - 复制任务，可选择包含子任务
 
-### 📊 分析与跟踪
-18. **get_today_completed_tasks** - 查看今日完成的任务
+四个 `manage_*` 工具同时包含读取和写入，因此 MCP annotation 保守地标为破坏性；`list`、`get`、`search` 不会修改数据，`remove` 则必须遵循与独立删除工具相同的确认流程。`manage_perspectives` 不会创建或删除透视（OmniFocus 没有提供对应的自动化接口），唯一的写操作是原地编辑。
 
-批量转移功能后续计划（Roadmap）：[docs/roadmap/2026-02-25-batch-move-tasks-plan.zh.md](docs/roadmap/2026-02-25-batch-move-tasks-plan.zh.md)
+## 💬 MCP Prompts
+
+| Prompt               | 参数      | 用途                                       |
+| -------------------- | --------- | ------------------------------------------ |
+| **daily_review**     | –         | 按精确统计和有界候选生成每日计划           |
+| **weekly_review**    | –         | 完成项目风险检查和周回顾闭环               |
+| **inbox_processing** | –         | 引导 Inbox 澄清、建议、确认和执行          |
+| **project_planning** | `project` | 把已有项目拆成有顺序、带估时的下一步       |
+| **project_shaping**  | –         | 把对话文本整理成经审阅、确认和验证的项目树 |
+
+接下来的 AI 任务助手计划：[docs/plans/2026-07-27-ai-task-assistant-roadmap-design.md](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/plans/2026-07-27-ai-task-assistant-roadmap-design.md)
 
 ## 🚀 快速开始示例
 
-### 基础任务创建
+这里只放三个有代表性的调用。完整的工具、参数和 CLI 语法都在 **[示例大全](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.zh.md)**。
+
 ```bash
-# 简单任务
+# 创建任务，带项目、截止日期和计划日期
 add_omnifocus_task {
-  "name": "回顾季度目标",
-  "projectName": "规划",
+  "name": "Review quarterly goals",
+  "projectName": "Planning",
   "dueDate": "2025-01-31",
   "plannedDate": "2025-01-28"
 }
-```
 
-### 高级任务管理
-```bash
-# 创建父任务
+# 挂一个子任务——父任务决定它属于哪个项目
 add_omnifocus_task {
-  "name": "启动产品活动",
-  "projectName": "营销",
-  "dueDate": "2025-02-15",
-  "tags": ["活动", "优先级"]
-}
-
-# 添加子任务
-add_omnifocus_task {
-  "name": "设计落地页",
-  "parentTaskName": "启动产品活动",
+  "name": "Design landing page",
+  "parentTaskName": "Launch Product Campaign",
   "estimatedMinutes": 240,
   "flagged": true
 }
-```
 
-### 任务转移操作
-```bash
-# 转移到项目
-move_task {
-  "id": "task-id-123",
-  "targetProjectName": "规划"
-}
-
-# 转移到父任务下
-move_task {
-  "id": "task-id-123",
-  "targetParentTaskId": "parent-task-id-456"
-}
-
-# 转移回 Inbox
-move_task {
-  "id": "task-id-123",
-  "targetInbox": true
-}
-```
-
-### 智能任务发现
-```bash
-# 找到高优先级工作
+# 找出真正做得完的高优先级工作
 filter_tasks {
   "flagged": true,
   "taskStatus": ["Available"],
   "estimateMax": 120,
   "hasEstimate": true
 }
-
-# 今日完成的工作
-filter_tasks {
-  "completedToday": true,
-  "taskStatus": ["Completed"],
-  "sortBy": "project"
-}
 ```
 
-### 🌟 自定义透视使用
-```bash
-# 列出您的自定义透视
-list_custom_perspectives {"format": "detailed"}
-
-# 访问带项目树的自定义透视
-get_custom_perspective_tasks {
-  "perspectiveName": "今日复盘",
-  "displayMode": "project_tree",
-  "hideCompleted": true
-}
-
-# 快速查看周计划的平铺视图
-get_custom_perspective_tasks {
-  "perspectiveName": "本周项目",
-  "displayMode": "flat"
-}
-```
+其余内容都在 **[示例大全](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.zh.md)**：任务移动、自定义透视、Folder 与标签管理、通知、重复规则、批量操作和附件检查。
 
 ## 🔧 配置
 
 ### 验证安装
+
 ```bash
 # 检查 MCP 状态
 claude mcp list
 
 # 测试基本连接
-get_inbox_tasks
+get_tasks {"source": "inbox"}
 
-# 测试新的自定义透视功能
-list_custom_perspectives
+# 测试自定义透视访问
+manage_perspectives {"action": "list"}
 ```
 
 ### 故障排除
+
 - 确保 OmniFocus 3+ 已安装并运行
 - 验证 Node.js 18+ 已安装
 - 检查 Claude Code MCP 配置
@@ -618,6 +425,7 @@ MIT 许可证 - 详见 [LICENSE](LICENSE) 文件。
 ## 🔗 链接
 
 - **NPM 包**: https://www.npmjs.com/package/omnifocus-mcp-enhanced
+- **示例大全**（全部 CLI/JSON 示例）: [docs/cookbook.zh.md](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.zh.md)
 - **GitHub 仓库**: https://github.com/jqlts1/omnifocus-mcp-enhanced
 - **OmniFocus**: https://www.omnigroup.com/omnifocus/
 - **模型上下文协议**: https://modelcontextprotocol.io/

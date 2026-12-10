@@ -40,33 +40,78 @@ Reorganize these tasks safely.
 
 If that feels natural, this MCP server is doing its job.
 
-Want to see where the project is heading next? See the [roadmap](docs/roadmap/2026-02-25-batch-move-tasks-plan.md).
+Want to see where the project is heading next? See the [roadmap](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/roadmap/2026-02-25-batch-move-tasks-plan.md).
 
-## 🆕 Latest Release
+## 🆕 Releases
 
-- **v1.6.11** - Security/dependency refresh: upgraded MCP SDK to 1.29 (resolves all npm audit advisories), fixed a TypeScript build OOM via NodeNext module resolution, translated all tool output and descriptions to English, fixed `get_today_completed_tasks` emitting literal `\n` text, migrated to `registerTool`, removed dead debug scripts, and cut the npm package from 2.1 MB to ~300 kB. Added `npm run smoke` for live verification.
-- **v1.6.10** - Fixed Inbox task completion via `edit_item`, fixed AppleScript special-character handling for apostrophes/backslashes, fixed JSON result escaping for special characters, and clarified `batch_add_items` / `mcporter` usage with working examples.
-- **v1.6.9** - Added task attachment support: `get_task_by_id` now lists attachment metadata, `dump_database` exports attachment/link metadata, and new `read_task_attachment` returns image attachments as MCP image content when possible.
-- **v1.6.8** - Added stable task move support via `move_task` and `edit_item` (`newProjectId/newProjectName/newParentTaskId/newParentTaskName/moveToInbox`) with duplicate-name protection and cycle-prevention checks.
-- **v1.6.6** - Added full Planned Date support (create/edit/read/filter/sort/export), including `plannedDate`/`newPlannedDate` and updated task displays.
+Full notes for every release are on the [Releases page](https://github.com/jqlts1/omnifocus-mcp-enhanced/releases). Current surface: **26 tools (16 with structured output), 6 prompts, 3 resources**.
+
+| Version | Date | Highlights |
+| --- | --- | --- |
+| **v2.4.0** | 2026-08-05 | Structured output for the five tools that mint identifiers: `add_omnifocus_task`, `add_project`, `duplicate_task`, `create_project_from_outline`, and `mark_projects_reviewed`. Creating something and then referencing it no longer requires parsing an ID out of a sentence. Each of these tools now also reports an error instead of a success when OmniFocus returns no ID, replacing the `id: undefined` message it used to print |
+| **v2.3.0** | 2026-08-04 | Structured output: 11 tools now return MCP `structuredContent` alongside their text, so an assistant reads stable IDs and per-item outcomes as data instead of parsing prose. Covers every read (`filter_tasks`, `get_tasks`, `get_projects`, `manage_folders`, `manage_tags`), all five batch tools, and `count_tasks`. Rendered text is unchanged |
+| **v2.2.0** | 2026-08-04 | `batch_edit_items` — fields, tags, relative date shifts, and project review cadence across up to 100 tasks or projects in one verified, rollback-safe transaction. Also fixes exclusive tag groups, which never actually dropped a sibling tag, and drops the phantom `fixed` field from review interval output |
+| **v2.1.1** | 2026-08-04 | Due, defer, and planned dates keep their time of day instead of collapsing to midnight |
+| **v2.1.0** | 2026-07-31 | `manage_perspectives` reads, explains, and edits custom perspective filter rules; skill CLI 2.1x faster |
+| **v2.0.0** | 2026-07-31 | **Breaking:** 41 tools consolidated into 25 (`get_tasks`, `get_projects`, `manage_*`); legacy names removed |
+| **v1.21.0** | 2026-07-29 | `batch_complete_tasks` — up to 100 tasks in one verified, rollback-safe transaction |
+| **v1.20.0** | 2026-07-29 | Repetition readable and verified everywhere; `repetition` accepted at creation |
+| **v1.19.0** | 2026-07-28 | `create_project_from_outline` turns one confirmed outline into a full project tree |
+| **v1.18.0** | 2026-07-28 | Reliability: MCP SDK 1.30.0, bounded Resource snapshots, rebuilt `batch_remove_items` |
+| **v1.17.1** | 2026-07-27 | Modern MCP registration APIs, Node.js 22 baseline, npm tarball 2.27 MB → 117 KB |
+| **v1.17.0** | 2026-07-27 | `filter_tasks` keyset pagination with stateless cursors |
+| **v1.16.0** | 2026-07-27 | `daily_review` count-first discovery with capacity and deadline risks |
+| **v1.15.0** | 2026-07-27 | `mark_projects_reviewed` completes the Weekly Review workflow |
+| **v1.14.0** | 2026-07-27 | `batch_move_tasks` for safe, fully preflighted Inbox organization |
+
+<details>
+<summary><b>Earlier releases</b> (v1.13.1 and older)</summary>
+
+| Version | Date | Highlights |
+| --- | --- | --- |
+| **v1.13.1** | 2026-07-26 | Server version read from `package.json`, ending version drift |
+| **v1.13.0** | 2026-07-26 | Task-tree-aware reads: subtask counts plus `showSubtasks` / `maxSubtaskDepth` |
+| **v1.12.0** | 2026-07-26 | `filter_tasks` / `count_tasks` rebuilt on one OmniJS predicate; `get_projects` added |
+| **v1.11.1** | 2026-07-26 | `install-skill` defaults to the current project; `--global` opts out |
+| **v1.11.0** | 2026-07-26 | Bundled `omnifocus-cli` agent skill — drive OmniFocus by shell instead of tool schemas |
+| **v1.10.0** | 2026-07-25 | Tag management, task notifications, plus MCP Prompts and Resources |
+| **v1.9.0** | 2026-07-25 | `append_to_note`, `count_tasks`, `duplicate_task` |
+| **v1.8.0** | 2026-07-25 | Folder management: create, rename, move, and inspect nested folders (consolidated into `manage_folders` in v2.0.0) |
+| **v1.7.0** | 2026-07-24 | `set_repetition_rule` (OmniFocus 4.7+ ICS rules) and `exclusiveTags` |
+| **v1.6.10** | 2026-03-22 | Inbox completion, AppleScript escaping, and JSON escaping fixes |
+| **v1.6.9** | 2026-03-17 | Task attachments: metadata in reads plus `read_task_attachment` |
+| **v1.6.8** | 2026-02-25 | `move_task` with duplicate-name and cycle protection |
+| **v1.6.6** | 2026-02-12 | Planned Date support across create, edit, read, filter, sort, and export |
+
+</details>
 
 ## ✨ Key Features
 
 ### 🌟 **NEW: Native Custom Perspective Access**
+
 - **🎯 Direct Integration** - Native access to your OmniFocus custom perspectives via `Perspective.Custom` API
 - **🌳 Hierarchical Display** - Tree-style task visualization with parent-child relationships
 - **🧠 AI-Optimized** - Enhanced tool descriptions prevent AI confusion between perspectives and tags
 - **⚡ Zero Setup** - Works with your existing custom perspectives instantly
 
 ### 🏗️ **Complete Task Management**
+
 - **🏗️ Complete Subtask Support** - Create hierarchical tasks with parent-child relationships
 - **🔍 Built-in Perspectives** - Access Inbox, Flagged, Forecast, and Tag-based views
-- **🚀 Ultimate Task Filter** - Advanced filtering beyond OmniFocus native capabilities  
+- **🚀 Ultimate Task Filter** - Advanced filtering beyond OmniFocus native capabilities
 - **🎯 Batch Operations** - Add/remove multiple tasks efficiently
 - **📊 Smart Querying** - Find tasks by ID, name, or complex criteria
 - **🔄 Full CRUD Operations** - Create, read, update, delete tasks and projects
+- **📁 Folder Management** - Full CRUD for folders with nested hierarchy, move/rename, and content inspection
+- **🏷️ Tag Management** - Full CRUD for tags with nesting, status control, and fuzzy search
+- **🔔 Task Notifications** - List, add, and remove reminders (absolute time or relative to due date)
+- **💬 MCP Prompts** - 6 guided workflows (daily, weekly, inbox processing, project planning, project shaping, task health scan)
+- **📡 MCP Resources** - 3 live JSON snapshots (inbox, today, active projects)
+- **🛠️ Agent Skill** - One-command install of a local CLI covering all 26 consolidated tools, to keep AI context usage low
 - **📅 Time Management** - Due, defer, planned dates, estimates, and scheduling
 - **🏷️ Advanced Tagging** - Tag-based filtering with exact/partial matching
+- **🚫 Mutually Exclusive Tags** - Automatically respects exclusive tag groups when applying tags
+- **🔁 Repeat Rules** - Full OmniFocus 4.7+ repetition support (ICS rules, schedule type, anchor date, catch-up, end date, count)
 - **🤖 AI Integration** - Seamless Claude AI integration for intelligent workflows
 - **🖼️ Attachment-Aware Reads** - Surface note attachments and linked files before deciding whether AI should inspect them
 
@@ -75,6 +120,7 @@ Want to see where the project is heading next? See the [roadmap](docs/roadmap/20
 ### Claude Code
 
 #### Quick Install (recommended)
+
 ```bash
 # One-line installation
 claude mcp add omnifocus-enhanced -- npx -y omnifocus-mcp-enhanced
@@ -90,12 +136,22 @@ npm install -g omnifocus-mcp-enhanced@latest
 npm install -g omnifocus-mcp-enhanced
 claude mcp add omnifocus-enhanced -- omnifocus-mcp-enhanced
 
-# Local project installation
+# Local project installation (project-scoped)
+# This creates/updates the current project's .mcp.json so the server is only available here.
 git clone https://github.com/jqlts1/omnifocus-mcp-enhanced.git
 cd omnifocus-mcp-enhanced
 npm install && npm run build
-claude mcp add omnifocus-enhanced -- node "/path/to/omnifocus-mcp-enhanced/dist/server.js"
+claude mcp add -s project omnifocus-enhanced -- node "/path/to/omnifocus-mcp-enhanced/dist/server.js"
 ```
+
+You can also install from npm into the consuming project's devDependencies instead of cloning:
+
+```bash
+npm install --save-dev omnifocus-mcp-enhanced
+claude mcp add -s project omnifocus-enhanced -- npx -y omnifocus-mcp-enhanced
+```
+
+After adding, run `claude` once in the project directory and approve the pending MCP connection.
 
 ### Claude Desktop / Cowork
 
@@ -160,20 +216,25 @@ You do not need to memorize all tool names first.
 
 ## 💬 Example AI Conversations
 
-These work well in Claude Code or any MCP client that can call the same tools.
+**This is the primary way to use this server.** You don't call tools by hand — you talk to your
+assistant and it picks the tools. These prompts work in Claude Code, Claude Desktop, or any MCP
+client wired to the same server.
 
-### 1. Daily Planning
-
-Try saying:
+### Planning your day
 
 ```text
 Check my Forecast and flagged tasks, then tell me the 3 most important things to do today.
 Prefer tasks that take under 60 minutes first.
 ```
 
-### 2. Inbox Cleanup
+```text
+Open my custom perspective "今日工作安排" and summarize:
+- what is due soon
+- what looks blocked
+- what I can finish quickly
+```
 
-Try saying:
+### Clearing the Inbox
 
 ```text
 Review my Inbox and group the tasks into:
@@ -183,38 +244,41 @@ Review my Inbox and group the tasks into:
 Then help me clean up the obvious ones.
 ```
 
-### 3. Turn an Idea Into a Project
+```text
+Turn these meeting notes into OmniFocus tasks under the project "Website Refresh".
+Use subtasks where it makes sense and keep the task names short.
+```
 
-Try saying:
+### Shaping and editing work
 
 ```text
 Create a project called "Launch spring newsletter".
 Add the main subtasks, estimated minutes, and mark the most important step as flagged.
 ```
 
-### 4. Use a Custom Perspective
-
-Try saying:
-
 ```text
-Open my custom perspective "今日工作安排" and summarize:
-- what is due soon
-- what looks blocked
-- what I can finish quickly
+Everything in "Website Refresh" slipped a week.
+Show me the affected tasks first, then push every due date out by 7 days once I confirm.
 ```
 
-### 5. Batch Add From Notes
-
-Try saying:
-
 ```text
-Turn these meeting notes into OmniFocus tasks under the project "Website Refresh".
-Use subtasks where it makes sense and keep the task names short.
+Make "Weekly finance review" repeat every Monday at 9am,
+and add a reminder 30 minutes before it is due.
 ```
 
-### 6. Review Attachments Only When Needed
+### Reviewing
 
-Try saying:
+```text
+Which projects are due for review? Walk me through them one at a time,
+then mark the ones I confirm as reviewed.
+```
+
+```text
+My "Today" perspective is matching far too much.
+Show me the filter rules behind it and explain what each one does before changing anything.
+```
+
+### Working with attachments
 
 ```text
 Find the task called "Review design draft".
@@ -231,395 +295,191 @@ Only open the image attachment if there is one.
 
 ## 🎯 Core Capabilities
 
-### 1. 🏗️ Subtask Management
+| Capability | What it does | Key tools |
+| --- | --- | --- |
+| 🏗️ **Subtasks** | Full parent/child trees to any depth, with visible-child counts and on-demand expansion | `add_omnifocus_task`, `batch_add_items` |
+| 🔍 **Perspective views** | Inbox, Flagged, Forecast, and Tags as first-class reads | `get_tasks` |
+| 🌟 **Custom perspectives** | Read your own perspectives — and edit the filter rules behind them | `get_tasks` (`source: "custom"`), `manage_perspectives` |
+| 🚀 **Task filtering** | Dates, estimates, notes, tags, and status in one OmniJS predicate, with cursor pagination | `filter_tasks`, `count_tasks` |
+| 🎯 **Batch operations** | Up to 100 items per transaction — preflighted, verified, and rolled back on failure | `batch_add_items`, `batch_move_tasks`, `batch_complete_tasks`, `batch_edit_items`, `batch_remove_items` |
+| 📐 **Project shaping** | One confirmed outline becomes a complete project tree | `create_project_from_outline` |
+| 🔁 **Repeating tasks** | ICS repeat rules readable and writable, verified field by field | `set_repetition_rule` |
+| 🗂️ **Folders & tags** | Nested hierarchies with cycle protection and exclusive tag groups | `manage_folders`, `manage_tags` |
+| 📋 **Review workflow** | Native OmniFocus review metadata, marked in verified batches | `get_projects`, `mark_projects_reviewed` |
+| 🖼️ **Attachments** | Inspect metadata first, open images only when needed | `read_task_attachment` |
+| 📤 **Structured output** | 11 tools return `structuredContent` next to their text, so IDs and per-item outcomes arrive as data | `filter_tasks`, `get_tasks`, `get_projects`, `manage_folders`, `manage_tags`, `count_tasks`, the five `batch_*` tools |
 
-Create complex task hierarchies with ease:
+Runnable examples for every row are in the **[Cookbook](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.md)**.
 
-```json
-// Create subtask by parent task name
-{
-  "name": "Analyze competitor keywords",
-  "parentTaskName": "SEO Strategy",
-  "note": "Focus on top 10 competitors",
-  "dueDate": "2025-01-15",
-  "estimatedMinutes": 120,
-  "tags": ["SEO", "Research"]
-}
+## 🛠️ Complete Tool Reference — 26 Tools
 
-// Create subtask by parent task ID
-{
-  "name": "Write content outline",
-  "parentTaskId": "loK2xEAY4H1",
-  "flagged": true,
-  "estimatedMinutes": 60
-}
-```
+### Task and project operations
 
-### 2. 🔍 Perspective Views
+1. **dump_database** - Export the OmniFocus database
+2. **add_omnifocus_task** - Create one task, including subtasks and repetition
+3. **add_project** - Create one project
+4. **remove_item** - Delete a task or project
+5. **edit_item** - Edit or reposition a task or project
+6. **move_task** - Move one task
+7. **batch_move_tasks** - Atomically move a confirmed task set
+8. **batch_complete_tasks** - Atomically complete or reopen up to 100 tasks
+9. **batch_edit_items** - Atomically edit fields, tags, and project review cadence on up to 100 tasks or projects, with relative date shifts
+10. **batch_add_items** - Add multiple tasks or projects
+11. **batch_remove_items** - Atomically delete a confirmed item set
+12. **create_project_from_outline** - Create and verify one complete project tree
+13. **get_task_by_id** - Read one task and its attachment metadata
+14. **read_task_attachment** - Read one reported task attachment
+15. **get_tasks** - Read inbox, flagged, forecast, tag, or custom-perspective tasks via `source`
+16. **filter_tasks** - Filter tasks by status, dates, project, tags, text, and more; use `{ "completedToday": true }` for today's completed work
+17. **get_projects** - Read all projects or use `view=due_for_review` for projects due for review
+18. **mark_projects_reviewed** - Atomically mark confirmed projects reviewed
+19. **set_repetition_rule** - Set, update, or clear a task repeat rule
 
-Access all major OmniFocus perspectives programmatically:
+### Organization and productivity
 
-```bash
-# Inbox perspective
-get_inbox_tasks {"hideCompleted": true}
+20. **manage_perspectives** - `list`, `get`, or `update` custom perspectives and their filter rules
+21. **manage_folders** - `list`, `get`, `add`, `edit`, or `remove` folders
+22. **manage_tags** - `list`, `search`, `add`, `edit`, or `remove` tags
+23. **manage_task_notifications** - `list`, `add`, or `remove` task reminders
+24. **append_to_note** - Append without overwriting a task/project note
+25. **count_tasks** - Count tasks using the filter engine
+26. **duplicate_task** - Duplicate a task, optionally with subtasks
 
-# Flagged tasks
-get_flagged_tasks {"projectFilter": "SEO Project"}
+The four `manage_*` tools mix reads and writes, so their MCP annotations are deliberately conservative and destructive. `list`/`get`/`search` actions do not mutate; remove actions require the same confirmation discipline as dedicated deletion tools. `manage_perspectives` never creates or deletes a perspective — OmniFocus exposes no automation API for either — so its only write is an in-place edit.
 
-# Forecast (next 7 days)
-get_forecast_tasks {"days": 7, "hideCompleted": true}
+## 💬 MCP Prompts (NEW in v1.10.0)
 
-# Tasks by tag
-get_tasks_by_tag {"tagName": "AI", "exactMatch": false}
-```
+Guided review workflows that pull live OmniFocus data and hand the AI a structured plan of attack. In clients like Claude Desktop these appear as selectable prompts.
 
-### 3. 🚀 Ultimate Task Filter
+| Prompt               | Arguments | What it does                                                                                         |
+| -------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| **daily_review**     | –         | Pulls overdue, due-soon, and flagged tasks; produces today's top 3 priorities                        |
+| **weekly_review**    | –         | GTD weekly review: classifies active projects as on track / at risk / stalled, proposes next actions |
+| **inbox_processing** | –         | Walks inbox items one by one through GTD clarification (delete/defer/delegate/keep)                  |
+| **project_planning** | `project` | Breaks a project into sequenced, estimated next actions (fuzzy-matches the project name)             |
+| **project_shaping**  | –         | Turns conversation text into one reviewed, confirmed, verified project tree                          |
 
-Create any perspective imaginable with advanced filtering:
+## 📡 MCP Resources (NEW in v1.10.0)
 
-```bash
-# Time management view (30min tasks due this week)
-filter_tasks {
-  "taskStatus": ["Available", "Next"],
-  "estimateMax": 30,
-  "dueThisWeek": true
-}
+Live JSON snapshots your AI client can read without calling a tool.
 
-# Deep work view (60+ minute tasks with notes)
-filter_tasks {
-  "estimateMin": 60,
-  "hasNote": true,
-  "taskStatus": ["Available"]
-}
+| Resource URI           | Contents                                               |
+| ---------------------- | ------------------------------------------------------ |
+| `omnifocus://inbox`    | Current inbox tasks                                    |
+| `omnifocus://today`    | Overdue + due today + flagged, grouped                 |
+| `omnifocus://projects` | Active projects with task counts and stalled detection |
 
-# Planned work view (tasks planned for today)
-filter_tasks {
-  "plannedToday": true,
-  "sortBy": "plannedDate"
-}
+## 🛠️ Agent Skill (NEW in v1.11.0)
 
-# Project overdue tasks
-filter_tasks {
-  "projectFilter": "Website Redesign",
-  "taskStatus": ["Overdue", "DueSoon"]
-}
-```
+With 26 consolidated tools, loading every MCP schema still costs context. The bundled **`omnifocus-cli` skill** generates a local CLI so agents can drive OmniFocus through compact shell commands instead.
 
-### 4. 🌟 **NEW: Native Custom Perspective Access**
-
-Access your OmniFocus custom perspectives with hierarchical task display:
-
-```bash
-# 🌟 NEW: List all your custom perspectives
-list_custom_perspectives {"format": "detailed"}
-
-# 🌳 NEW: Project tree view (default)
-get_custom_perspective_tasks {
-  "perspectiveName": "今日工作安排",  # Your custom perspective name
-  "displayMode": "project_tree",    # project_tree | task_tree | flat
-  "hideCompleted": true
-}
-
-# Global task tree (legacy showHierarchy=true equivalent)
-get_custom_perspective_tasks {
-  "perspectiveName": "Today Review",
-  "displayMode": "task_tree"
-}
-
-# Flat list (legacy groupByProject=false equivalent)
-get_custom_perspective_tasks {
-  "perspectiveName": "Weekly Planning",
-  "displayMode": "flat"
-}
-```
-
-**Why This Is Powerful:**
-- ✅ **Native Integration** - Uses OmniFocus `Perspective.Custom` API directly
-- ✅ **Tree Structure** - Visual parent-child task relationships with ├─, └─ symbols
-- ✅ **Project-First Grouping** - Project header first, then nested subtasks
-- ✅ **Readable Metadata** - Full notes and `#tags` in tree output
-- ✅ **AI-Friendly** - Enhanced descriptions prevent tool selection confusion
-- ✅ **Professional Output** - Clean, readable task hierarchies
-
-### 5. 🎯 Batch Operations
-
-Efficiently manage multiple tasks:
-
-```json
-{
-  "items": [
-    {
-      "type": "task",
-      "name": "Website Technical SEO",
-      "projectName": "SEO Project",
-      "note": "Optimize technical aspects"
-    },
-    {
-      "type": "task",
-      "name": "Page Speed Optimization",
-      "parentTaskName": "Website Technical SEO",
-      "estimatedMinutes": 180,
-      "flagged": true
-    },
-    {
-      "type": "task",
-      "name": "Mobile Responsiveness",
-      "parentTaskName": "Website Technical SEO",
-      "estimatedMinutes": 90
-    }
-  ]
-}
-```
-
-CLI tip for `mcporter`:
+### Install
 
 ```bash
-# Prefer explicit JSON args for complex arrays / nested objects
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "Website Technical SEO",
-      "projectName": "SEO Project"
-    }
-  ]
-}'
+npx -y omnifocus-mcp-enhanced@latest install-skill
 ```
 
-If you pass a subtask with `parentTaskId` or `parentTaskName`, do not also pass `projectName`. Subtasks inherit the project from their parent task.
+By default, this installs **only in the current project**:
 
-Working `mcporter` examples:
+```text
+your-project/
+├── .claude/skills/omnifocus-cli/
+│   ├── SKILL.md
+│   └── bin/omnifocus-enhanced.cjs
+└── config/mcporter.json
+```
+
+Use `--global` only when you intentionally want the skill available in every
+project:
 
 ```bash
-# 1) Batch-create top-level tasks in a project
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "Parent: Category A",
-      "projectName": "OmniFocus MCP Batch Test"
-    },
-    {
-      "type": "task",
-      "name": "Parent: Category B",
-      "projectName": "OmniFocus MCP Batch Test"
-    }
-  ]
-}'
+npx -y omnifocus-mcp-enhanced@latest install-skill --global
 ```
+
+The global skill is installed in `~/.claude/skills/omnifocus-cli/`, and its MCP
+server registration is written to the home mcporter configuration.
+
+That single command:
+
+1. Registers the MCP server with [mcporter](https://github.com/openclaw/mcporter), pinned to the exact package version that shipped the installer, with `lifecycle: "keep-alive"` so repeat calls reuse one warm server instead of cold starting one each time
+2. Generates a standalone CLI from the server's live tool schemas (~20s), pinned to the Node runtime so the CLI stays runnable from any shell
+3. Installs `SKILL.md` + the CLI into the current project's `.claude/skills/omnifocus-cli/` (or `~/.claude/skills/omnifocus-cli/` with `--global`)
+4. Verifies all 26 tools are present, that keep-alive reached the generated bundle, and that OmniFocus is reachable
+
+Install elsewhere with `CLAUDE_SKILLS_DIR=/custom/path npx -y omnifocus-mcp-enhanced@latest install-skill` (`AGENT_SKILLS_DIR` remains available as a legacy alias).
+
+### Why generate the CLI locally?
+
+The CLI is **not** shipped pre-built. It is generated on your machine from the server version you actually have installed, which means it can never silently lack the newest commands — the most common failure mode for this kind of tooling.
+
+### Usage
 
 ```bash
-# 2) Create parent + child in one batch
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "Parent: Category A",
-      "projectName": "OmniFocus MCP Batch Test"
-    },
-    {
-      "type": "task",
-      "name": "Child: A1",
-      "parentTaskName": "Parent: Category A"
-    }
-  ]
-}'
+CLI=.claude/skills/omnifocus-cli/bin/omnifocus-enhanced.cjs
+
+$CLI get-tasks --source inbox
+$CLI count-tasks --flagged true
+$CLI filter-tasks --task-status Available,Next --due-this-week true
+$CLI manage-folders --action add --name "Clients" --parent-folder-name "Work"
 ```
+
+Flag conventions: booleans need explicit values (`--flagged true`), arrays are comma-separated (`--task-status Available,Next`), and `--raw '<json>'` bypasses flag parsing for complex nested arguments.
+
+### Keeping it current
+
+Re-run the installer after upgrading the server — a stale CLI will silently miss new tools:
 
 ```bash
-# 3) Safer two-step flow when adding many subtasks to existing parents
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "Child: A1",
-      "parentTaskName": "Parent: Category A"
-    },
-    {
-      "type": "task",
-      "name": "Child: A2",
-      "parentTaskName": "Parent: Category A"
-    },
-    {
-      "type": "task",
-      "name": "Child: B1",
-      "parentTaskName": "Parent: Category B"
-    }
-  ]
-}'
+npm install -g omnifocus-mcp-enhanced@latest
+npx -y omnifocus-mcp-enhanced@latest install-skill
 ```
 
-This will fail, by design:
+`install-skill` is the only supported refresh path. Do **not** use `mcporter
+generate-cli --from <bundle>`, even though `mcporter inspect-cli` suggests it:
+the replay metadata drops the server's `lifecycle`, so regenerating that way
+silently disables keep-alive and roughly doubles the latency of every command.
+
+The keep-alive daemon runs against the generated CLI's own config, so a plain
+`mcporter daemon status` reads the wrong file and always reports "not running".
+Inspect the real one with:
 
 ```bash
-mcporter call omnifocus.batch_add_items --args '{
-  "items": [
-    {
-      "type": "task",
-      "name": "Child: A1",
-      "projectName": "OmniFocus MCP Batch Test",
-      "parentTaskName": "Parent: Category A"
-    }
-  ]
-}'
+npx -y mcporter@latest --config $(ls -t ~/.mcporter/generated/*.json | head -1) daemon status
 ```
 
-Because a subtask must inherit its project from the parent task.
-
-### 6. 🖼️ Attachment Inspection
-
-Discover images and linked files on a task first, then read only the attachment you need:
-
-```bash
-# List task details plus attachment metadata
-get_task_by_id {
-  "taskId": "abc123"
-}
-
-# Open an attachment returned by get_task_by_id
-read_task_attachment {
-  "taskId": "abc123",
-  "attachmentId": "embedded-1"
-}
-```
-
-`get_task_by_id` now reports attachment IDs, names, MIME guesses, source (`embedded` vs `linked`), and sizes when available. `read_task_attachment` returns images as MCP image content when possible, so AI clients can inspect the image directly instead of parsing base64 from plain text.
-
-## 🛠️ Complete Tool Reference
-
-### 📊 Database & Task Management
-1. **dump_database** - Get OmniFocus database state
-2. **add_omnifocus_task** - Create tasks (enhanced with subtask support)
-3. **add_project** - Create projects
-4. **remove_item** - Delete tasks or projects
-5. **edit_item** - Edit tasks or projects (now supports task moves: project/parent/inbox)
-6. **move_task** - Move an existing task to project/parent task/inbox
-7. **batch_add_items** - Bulk add (enhanced with subtask support)
-8. **batch_remove_items** - Bulk remove
-9. **get_task_by_id** - Query task information, including attachment metadata
-10. **read_task_attachment** - Read an attachment reported by `get_task_by_id`
-
-### 🔍 Built-in Perspective Tools
-11. **get_inbox_tasks** - Inbox perspective
-12. **get_flagged_tasks** - Flagged perspective
-13. **get_forecast_tasks** - Forecast perspective (due/deferred/planned task data included)
-14. **get_tasks_by_tag** - Tag-based filtering
-15. **filter_tasks** - Ultimate filtering with unlimited combinations
-
-### 🌟 Custom Perspective Tools (NEW)
-16. **list_custom_perspectives** - 🌟 **NEW**: List all custom perspectives with details
-17. **get_custom_perspective_tasks** - 🌟 **NEW**: Access custom perspective with hierarchical display
-
-### 📊 Analytics & Tracking
-18. **get_today_completed_tasks** - View today's completed tasks
-
-Batch move feature roadmap (future): [docs/roadmap/2026-02-25-batch-move-tasks-plan.md](docs/roadmap/2026-02-25-batch-move-tasks-plan.md)
+Batch move feature roadmap (future): [docs/roadmap/2026-02-25-batch-move-tasks-plan.md](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/roadmap/2026-02-25-batch-move-tasks-plan.md)
 
 ## 🚀 Quick Start Examples
 
-### Basic Task Creation
+Three representative calls. Every tool, every argument, and the full CLI syntax live in the **[Cookbook](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.md)**.
+
 ```bash
-# Simple task
+# Create a task with a project, due date, and planned date
 add_omnifocus_task {
   "name": "Review quarterly goals",
   "projectName": "Planning",
   "dueDate": "2025-01-31",
   "plannedDate": "2025-01-28"
 }
-```
 
-### Advanced Task Management
-```bash
-# Create parent task
-add_omnifocus_task {
-  "name": "Launch Product Campaign",
-  "projectName": "Marketing",
-  "dueDate": "2025-02-15",
-  "tags": ["Campaign", "Priority"]
-}
-
-# Add subtasks
+# Nest a subtask — the parent task determines the project
 add_omnifocus_task {
   "name": "Design landing page",
   "parentTaskName": "Launch Product Campaign",
   "estimatedMinutes": 240,
   "flagged": true
 }
-```
 
-### Task Move Operations
-```bash
-# Move task to a project
-move_task {
-  "id": "task-id-123",
-  "targetProjectName": "Planning"
-}
-
-# Move task under another task
-move_task {
-  "id": "task-id-123",
-  "targetParentTaskId": "parent-task-id-456"
-}
-
-# Move task back to inbox
-move_task {
-  "id": "task-id-123",
-  "targetInbox": true
-}
-```
-
-Task move safety rules:
-- Name lookups fail fast on duplicates and ask you to use IDs.
-- Destination must be exactly one type: project OR parent task OR inbox.
-- Moving a task into itself/its descendants is blocked to prevent cycles.
-
-You can also move with `edit_item` and combine move + field updates:
-```bash
-edit_item {
-  "itemType": "task",
-  "id": "task-id-123",
-  "newProjectName": "Planning",
-  "newName": "Review tmux workflow",
-  "newFlagged": true
-}
-```
-
-### Smart Task Discovery
-```bash
-# Find high-priority work
+# Find high-priority work you can actually finish
 filter_tasks {
   "flagged": true,
   "taskStatus": ["Available"],
   "estimateMax": 120,
   "hasEstimate": true
 }
-
-# Today's completed work
-filter_tasks {
-  "completedToday": true,
-  "taskStatus": ["Completed"],
-  "sortBy": "project"
-}
 ```
 
-### 🌟 Custom Perspective Usage
-```bash
-# List your custom perspectives
-list_custom_perspectives {"format": "detailed"}
-
-# Access a custom perspective with project tree
-get_custom_perspective_tasks {
-  "perspectiveName": "Today Review",
-  "displayMode": "project_tree",
-  "hideCompleted": true
-}
-
-# Quick flat view of weekly planning
-get_custom_perspective_tasks {
-  "perspectiveName": "Weekly Planning",
-  "displayMode": "flat"
-}
-```
+The **[Cookbook](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.md)** covers the rest: task moves, custom perspectives, folder and tag management, notifications, repetition rules, batch operations, and attachment inspection.
 
 ## 🔧 Configuration
 
@@ -632,10 +492,10 @@ Verify the server is registered:
 claude mcp list
 
 # Test basic connection
-get_inbox_tasks
+get_tasks {"source": "inbox"}
 
-# Test new custom perspective features
-list_custom_perspectives
+# Test custom perspective access
+manage_perspectives {"action": "list"}
 ```
 
 ### Claude Desktop / Cowork
@@ -643,6 +503,7 @@ list_custom_perspectives
 Open `~/Library/Application Support/Claude/claude_desktop_config.json` and confirm the `omnifocus-enhanced` entry is present under `mcpServers`. Restart the app after any changes. Once running, you can test by asking the assistant to list your inbox tasks or custom perspectives.
 
 ### Troubleshooting
+
 - Ensure OmniFocus 3+ is installed and running
 - Verify Node.js 18+ is installed
 - For Claude Code: run `claude mcp list` to confirm the server is registered
@@ -682,6 +543,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 ## 🔗 Links
 
 - **NPM Package**: https://www.npmjs.com/package/omnifocus-mcp-enhanced
+- **Cookbook** (all CLI/JSON examples): [docs/cookbook.md](https://github.com/jqlts1/omnifocus-mcp-enhanced/blob/main/docs/cookbook.md)
 - **GitHub Repository**: https://github.com/jqlts1/omnifocus-mcp-enhanced
 - **OmniFocus**: https://www.omnigroup.com/omnifocus/
 - **Model Context Protocol**: https://modelcontextprotocol.io/

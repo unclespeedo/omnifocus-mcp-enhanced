@@ -85,6 +85,9 @@ test('formatCompactReport respects hideCompleted for inbox tasks', () => {
 
 test('formatCompactReport includes planned date marker for tasks', () => {
   assert.equal(typeof formatCompactReport, 'function');
+  const plannedDate = '2026-02-20T12:00:00.000Z';
+  const plannedLocal = new Date(plannedDate);
+  const plannedMarker = `PLAN:${plannedLocal.getMonth() + 1}/${plannedLocal.getDate()}`;
 
   const output = formatCompactReport(
     {
@@ -101,7 +104,7 @@ test('formatCompactReport includes planned date marker for tasks', () => {
           flagged: false,
           dueDate: null,
           deferDate: null,
-          plannedDate: '2026-02-20T09:00:00.000Z',
+          plannedDate,
           estimatedMinutes: null,
           tagNames: []
         }
@@ -116,5 +119,58 @@ test('formatCompactReport includes planned date marker for tasks', () => {
     }
   );
 
-  assert.match(output, /PLAN:2\/20/);
+  assert.match(output, new RegExp(plannedMarker));
+});
+
+test('formatCompactReport includes added date markers for tasks and projects', () => {
+  assert.equal(typeof formatCompactReport, 'function');
+  const taskAddedDate = '2026-02-10T12:00:00.000Z';
+  const projectAddedDate = '2026-02-01T12:00:00.000Z';
+  const taskAddedLocal = new Date(taskAddedDate);
+  const projectAddedLocal = new Date(projectAddedDate);
+  const taskMarker = `ADD:${taskAddedLocal.getMonth() + 1}/${taskAddedLocal.getDate()}`;
+  const projectMarker = `ADD:${projectAddedLocal.getMonth() + 1}/${projectAddedLocal.getDate()}`;
+
+  const output = formatCompactReport(
+    {
+      exportDate: '2026-02-12T00:00:00.000Z',
+      tasks: [
+        {
+          id: 'task-added-1',
+          name: 'Review quarterly goals',
+          projectId: 'project-added-1',
+          parentId: null,
+          childIds: [],
+          completed: false,
+          taskStatus: 'Available',
+          flagged: false,
+          addedDate: taskAddedDate,
+          dueDate: null,
+          deferDate: null,
+          plannedDate: null,
+          estimatedMinutes: null,
+          tagNames: []
+        }
+      ],
+      projects: {
+        'project-added-1': {
+          id: 'project-added-1',
+          name: 'Quarterly planning',
+          status: 'Active',
+          folderID: null,
+          flagged: false,
+          addedDate: projectAddedDate
+        }
+      },
+      folders: {},
+      tags: {}
+    },
+    {
+      hideCompleted: true,
+      hideRecurringDuplicates: true
+    }
+  );
+
+  assert.match(output, new RegExp(`P: Quarterly planning \\[${projectMarker}\\]`));
+  assert.match(output, new RegExp(`Review quarterly goals \\[${taskMarker}\\]`));
 });

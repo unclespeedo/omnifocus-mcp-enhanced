@@ -1,24 +1,68 @@
 import { executeOmniFocusScript } from '../../utils/scriptExecution.js';
+import { dedupeExpandedTopLevelTasks, formatTaskTreeNode, TaskReadResult, TaskTreeNode } from './taskTreeFormatter.js';
 
 export interface GetForecastTasksOptions {
   days?: number;
   hideCompleted?: boolean;
   includeDeferredOnly?: boolean;
+  showSubtasks?: boolean;
+  maxSubtaskDepth?: number;
 }
 
-export async function getForecastTasks(options: GetForecastTasksOptions = {}): Promise<string> {
-  const { days = 7, hideCompleted = true, includeDeferredOnly = false } = options;
+export function parseLocalDateKey(dateKey: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) {
+    throw new Error(`Invalid forecast date: ${dateKey}`);
+  }
+
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (
+    date.getFullYear() !== Number(match[1]) ||
+    date.getMonth() !== Number(match[2]) - 1 ||
+    date.getDate() !== Number(match[3])
+  ) {
+    throw new Error(`Invalid forecast date: ${dateKey}`);
+  }
+
+  return date;
+}
+
+export function getForecastDateCategory(taskDate: Date, now = new Date()): 'overdue' | 'today' | 'tomorrow' | 'future' {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  if (taskDate < today) return 'overdue';
+  if (taskDate.getTime() === today.getTime()) return 'today';
+  if (taskDate.getTime() === tomorrow.getTime()) return 'tomorrow';
+  return 'future';
+}
+
+export interface ForecastGroup {
+  date: string;
+  tasks: TaskTreeNode[];
+}
+
+export interface GetForecastTasksResult extends TaskReadResult {
+  /** The same tasks the text shows, kept grouped by their forecast date. */
+  groups: ForecastGroup[];
+}
+
+export async function getForecastTasks(options: GetForecastTasksOptions = {}): Promise<GetForecastTasksResult> {
+  const { days = 7, hideCompleted = true, includeDeferredOnly = false, showSubtasks = false, maxSubtaskDepth } = options;
   
   try {
     // Execute the forecast tasks script
     const result = await executeOmniFocusScript('@forecastTasks.js', { 
       days: days,
       hideCompleted: hideCompleted,
-      includeDeferredOnly: includeDeferredOnly
+      includeDeferredOnly,
+      showSubtasks,
+      maxSubtaskDepth
     });
     
     if (typeof result === 'string') {
-      return result;
+      return { tasks: [], groups: [], text: result };
     }
     
     // If result is an object, format it
@@ -30,32 +74,34 @@ export async function getForecastTasks(options: GetForecastTasksOptions = {}): P
       }
       
       // Format the forecast tasks
+      const groups: ForecastGroup[] = [];
       let output = `# 📅 FORECAST - Next ${days} days\n\n`;
       
       if (data.tasksByDate && typeof data.tasksByDate === 'object') {
         const dates = Object.keys(data.tasksByDate).sort();
+        const allTasks = dates.flatMap(date => data.tasksByDate[date] as TaskTreeNode[]);
+        const displayedTaskIds = new Set(
+          dedupeExpandedTopLevelTasks(allTasks, showSubtasks).map(task => task.id),
+        );
         
         if (dates.length === 0) {
           output += "🎉 No tasks due in the forecast period - enjoy the calm!\n";
         } else {
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          
           dates.forEach(dateStr => {
-            const tasks = data.tasksByDate[dateStr];
+            const tasks = (data.tasksByDate[dateStr] as TaskTreeNode[])
+              .filter(task => displayedTaskIds.has(task.id));
             if (!tasks || tasks.length === 0) return;
+            groups.push({ date: dateStr, tasks });
             
-            const taskDate = new Date(dateStr);
-            const isToday = taskDate.getTime() === today.getTime();
-            const isTomorrow = taskDate.getTime() === today.getTime() + 24 * 60 * 60 * 1000;
-            const isOverdue = taskDate < today;
+            const taskDate = parseLocalDateKey(dateStr);
+            const category = getForecastDateCategory(taskDate);
             
             let dateHeader = '';
-            if (isOverdue) {
+            if (category === 'overdue') {
               dateHeader = `## ⚠️ OVERDUE - ${taskDate.toLocaleDateString()}`;
-            } else if (isToday) {
+            } else if (category === 'today') {
               dateHeader = `## 🔥 TODAY - ${taskDate.toLocaleDateString()}`;
-            } else if (isTomorrow) {
+            } else if (category === 'tomorrow') {
               dateHeader = `## ⏰ TOMORROW - ${taskDate.toLocaleDateString()}`;
             } else {
               const dayOfWeek = taskDate.toLocaleDateString('en-US', { weekday: 'long' });
@@ -64,18 +110,9 @@ export async function getForecastTasks(options: GetForecastTasksOptions = {}): P
             
             output += `${dateHeader}\n`;
             
-            tasks.forEach((task: any) => {
-              const flagSymbol = task.flagged ? '🚩 ' : '';
-              const projectStr = task.projectName ? ` (${task.projectName})` : ' (Inbox)';
-              const statusStr = task.taskStatus !== 'Available' ? ` [${task.taskStatus}]` : '';
-              const estimateStr = task.estimatedMinutes ? ` ⏱${task.estimatedMinutes}m` : '';
+            tasks.forEach((task: TaskTreeNode & { isDue?: boolean }) => {
               const typeIndicator = task.isDue ? '📅' : '🚀'; // Due vs Deferred
-              
-              output += `• ${typeIndicator} ${flagSymbol}${task.name}${projectStr}${statusStr}${estimateStr}\n`;
-              
-              if (task.note && task.note.trim()) {
-                output += `  📝 ${task.note.trim()}\n`;
-              }
+              output += formatTaskTreeNode(task, `• ${typeIndicator} `, { showSubtasks });
             });
             
             output += '\n';
@@ -89,10 +126,14 @@ export async function getForecastTasks(options: GetForecastTasksOptions = {}): P
         output += "No forecast data available\n";
       }
       
-      return output;
+      return {
+        tasks: groups.flatMap((group) => group.tasks),
+        groups,
+        text: output,
+      };
     }
     
-    return "Unexpected result format from OmniFocus";
+    return { tasks: [], groups: [], text: 'Unexpected result format from OmniFocus' };
     
   } catch (error) {
     console.error("Error in getForecastTasks:", error);
