@@ -66,7 +66,16 @@ Examples: `gtd-mcp-2.4.0`, then `gtd-mcp-2.4.0-1` for the first fork-only fix on
 
 - Node 22 or newer. Source: `"engines": { "node": ">=22.0.0" }` in `package.json`.
   CI runs Node 22 (`.github/workflows/ci.yml`) on `macos-latest`, with no matrix.
+  Node 22 is the tested minimum, not a long-term recommendation: it reaches end of life
+  on 2027-04-30. The build, the unit tests and the live checks were run on Node 22.24.0
+  and on Node 26, with the same results. Other versions are expected to work but have not
+  been checked.
 - macOS with OmniFocus (see `os` in `package.json`).
+
+Node bundles its own timezone data, which can be older than the system's. If the two
+disagree about a zone's current offset, the server's JavaScript date handling and
+OmniFocus can differ. The due-date checks gave identical results on Node 22 and Node 26
+for the same machine, but only in one zone (see [`live-verification.md`](live-verification.md)).
 
 ## Setting up a pinned checkout
 
@@ -127,7 +136,17 @@ Never rebuild a pinned directory in place.
 To roll back, change the path in the client config back to the old directory and restart.
 
 Before adopting a new tag, run the live harness against its build
-([`live-verification.md`](live-verification.md)).
+([`live-verification.md`](live-verification.md)). The read-only groups are enough to
+confirm that a fresh build at a tag starts and answers correctly:
+
+```bash
+node scripts/live-verify.mjs --server <pinned-dir>/dist/server.js \
+  --checks handshake,reads,pagination
+```
+
+This procedure (checkout at a tag, `git describe --exact-match`, SHA check, build, live
+read checks) has been exercised on a local, unpushed tag. It has not been exercised
+against a real client configuration.
 
 ## Upstream npm releases
 
