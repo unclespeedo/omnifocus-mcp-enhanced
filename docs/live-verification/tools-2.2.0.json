@@ -1,0 +1,2244 @@
+[
+  {
+    "name": "add_omnifocus_task",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the task"
+        },
+        "note": {
+          "type": "string",
+          "description": "Additional notes for the task"
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The due date of the task in ISO format (YYYY-MM-DD or full ISO date)"
+        },
+        "deferDate": {
+          "type": "string",
+          "description": "The defer date of the task in ISO format (YYYY-MM-DD or full ISO date)"
+        },
+        "plannedDate": {
+          "type": "string",
+          "description": "The planned date of the task in ISO format (YYYY-MM-DD or full ISO date)"
+        },
+        "flagged": {
+          "type": "boolean",
+          "description": "Whether the task is flagged or not"
+        },
+        "estimatedMinutes": {
+          "type": "number",
+          "description": "Estimated time to complete the task, in minutes"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags to assign to the task"
+        },
+        "exclusiveTags": {
+          "type": "boolean",
+          "description": "Respect mutually exclusive tag groups when applying tags (default: true). When a tag belongs to an exclusive group, sibling tags from that group are removed."
+        },
+        "projectName": {
+          "type": "string",
+          "description": "The name of the project to add the task to (will add to inbox if not specified)"
+        },
+        "parentTaskId": {
+          "type": "string",
+          "description": "The ID of the parent task to create this task as a subtask"
+        },
+        "parentTaskName": {
+          "type": "string",
+          "description": "The name of the parent task to create this task as a subtask (alternative to parentTaskId)"
+        },
+        "repetition": {
+          "type": "object",
+          "properties": {
+            "ruleString": {
+              "type": "string",
+              "minLength": 1,
+              "description": "ICS recurrence rule, e.g. FREQ=WEEKLY;BYDAY=FR. Encode UNTIL/COUNT here."
+            },
+            "scheduleType": {
+              "type": "string",
+              "enum": [
+                "Regularly",
+                "FromCompletion"
+              ],
+              "description": "How the next occurrence is scheduled; omitted uses the OmniFocus default."
+            },
+            "anchorDateKey": {
+              "type": "string",
+              "enum": [
+                "DueDate",
+                "DeferDate",
+                "PlannedDate"
+              ],
+              "description": "Which date advances when the task repeats."
+            },
+            "catchUpAutomatically": {
+              "type": "boolean",
+              "description": "Skip missed occurrences when the task is resolved."
+            }
+          },
+          "required": [
+            "ruleString"
+          ],
+          "additionalProperties": false,
+          "description": "Recurrence applied and verified after creation. Verification failure removes the created task."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "add_project",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the project"
+        },
+        "note": {
+          "type": "string",
+          "description": "Additional notes for the project"
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The due date of the project in ISO format (YYYY-MM-DD or full ISO date)"
+        },
+        "deferDate": {
+          "type": "string",
+          "description": "The defer date of the project in ISO format (YYYY-MM-DD or full ISO date)"
+        },
+        "plannedDate": {
+          "type": "string",
+          "description": "The planned date of the project in ISO format (YYYY-MM-DD or full ISO date)"
+        },
+        "flagged": {
+          "type": "boolean",
+          "description": "Whether the project is flagged or not"
+        },
+        "estimatedMinutes": {
+          "type": "number",
+          "description": "Estimated time to complete the project, in minutes"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags to assign to the project"
+        },
+        "exclusiveTags": {
+          "type": "boolean",
+          "description": "Respect mutually exclusive tag groups when applying tags (default: true). When a tag belongs to an exclusive group, sibling tags from that group are removed."
+        },
+        "folderName": {
+          "type": "string",
+          "description": "The name of the folder to add the project to (will add to root if not specified)"
+        },
+        "sequential": {
+          "type": "boolean",
+          "description": "Whether tasks in the project should be sequential (default: false)"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "append_to_note",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The ID of the task or project"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the task or project (as fallback if ID not provided)"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": [
+            "task",
+            "project"
+          ],
+          "description": "Type of item whose note to append to ('task' or 'project')"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text to append to the existing note"
+        },
+        "separator": {
+          "type": "string",
+          "description": "Separator inserted between the existing note and the new text (default: a newline). Pass an empty string to append with no separator."
+        }
+      },
+      "required": [
+        "itemType",
+        "text"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "batch_add_items",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "project"
+                ],
+                "description": "Type of item to add ('task' or 'project')"
+              },
+              "name": {
+                "type": "string",
+                "description": "The name of the item"
+              },
+              "note": {
+                "type": "string",
+                "description": "Additional notes for the item"
+              },
+              "dueDate": {
+                "type": "string",
+                "description": "The due date in ISO format (YYYY-MM-DD or full ISO date)"
+              },
+              "deferDate": {
+                "type": "string",
+                "description": "The defer date in ISO format (YYYY-MM-DD or full ISO date)"
+              },
+              "plannedDate": {
+                "type": "string",
+                "description": "The planned date in ISO format (YYYY-MM-DD or full ISO date)"
+              },
+              "flagged": {
+                "type": "boolean",
+                "description": "Whether the item is flagged or not"
+              },
+              "estimatedMinutes": {
+                "type": "number",
+                "description": "Estimated time to complete the item, in minutes"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Tags to assign to the item"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "For tasks: The project name for top-level tasks. Omit this when parentTaskId or parentTaskName is set."
+              },
+              "parentTaskId": {
+                "type": "string",
+                "description": "For tasks: The parent task ID for subtasks. When this is set, do not also provide projectName."
+              },
+              "parentTaskName": {
+                "type": "string",
+                "description": "For tasks: The parent task name for subtasks. Subtasks inherit project from their parent, so do not also provide projectName."
+              },
+              "folderName": {
+                "type": "string",
+                "description": "For projects: The name of the folder to add the project to"
+              },
+              "sequential": {
+                "type": "boolean",
+                "description": "For projects: Whether tasks in the project should be sequential"
+              }
+            },
+            "required": [
+              "type",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Array of items (tasks or projects) to add"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "batch_complete_tasks",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "taskId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Stable OmniFocus task ID"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "complete",
+                  "incomplete"
+                ],
+                "description": "Mark the task complete or incomplete"
+              },
+              "completionDate": {
+                "type": "string",
+                "description": "ISO 8601 date-time for completion; only valid with action=complete; omitted uses now"
+              }
+            },
+            "required": [
+              "taskId",
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Tasks to complete or mark incomplete"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "batch_edit_items",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "taskId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Stable OmniFocus task ID. Set exactly one of taskId or projectId."
+              },
+              "projectId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Stable OmniFocus project ID. Set exactly one of taskId or projectId. A project ID and its root task ID are the same string, so passing a project ID as taskId is rejected."
+              },
+              "name": {
+                "type": "string",
+                "description": "New name; must not be empty"
+              },
+              "note": {
+                "type": "string",
+                "description": "Replace the note. Use append_to_note to add without replacing."
+              },
+              "dueDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Absolute due date, or null to clear it"
+              },
+              "deferDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Absolute defer date, or null to clear it"
+              },
+              "plannedDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Absolute planned date, or null to clear it"
+              },
+              "dueDateShift": {
+                "type": "string",
+                "description": "Signed offset applied to the current value: [+-]<integer><d|w|m>, e.g. \"+1w\", \"-3d\", \"+2m\". Month shifts clamp to the target month end (31 Jan +1m lands in February). Fails if the item has no value in that field."
+              },
+              "deferDateShift": {
+                "type": "string",
+                "description": "Signed offset applied to the current value: [+-]<integer><d|w|m>, e.g. \"+1w\", \"-3d\", \"+2m\". Month shifts clamp to the target month end (31 Jan +1m lands in February). Fails if the item has no value in that field."
+              },
+              "plannedDateShift": {
+                "type": "string",
+                "description": "Signed offset applied to the current value: [+-]<integer><d|w|m>, e.g. \"+1w\", \"-3d\", \"+2m\". Month shifts clamp to the target month end (31 Jan +1m lands in February). Fails if the item has no value in that field."
+              },
+              "flagged": {
+                "type": "boolean",
+                "description": "Set or clear the flag"
+              },
+              "estimatedMinutes": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Estimated minutes. null clears the estimate; 0 stores a zero-minute estimate."
+              },
+              "addTags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Tag names to add. Mutually exclusive tag groups are honoured: sibling tags from the same group are removed first."
+              },
+              "removeTags": {
+                "$ref": "#/properties/items/items/properties/addTags",
+                "description": "Tag names to remove"
+              },
+              "replaceTags": {
+                "$ref": "#/properties/items/items/properties/addTags",
+                "description": "Tag names to replace all current tags with. Cannot combine with addTags or removeTags."
+              },
+              "reviewInterval": {
+                "type": "object",
+                "properties": {
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "How many units between reviews; at least 1"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "days",
+                      "weeks",
+                      "months",
+                      "years"
+                    ],
+                    "description": "Plural form only. OmniFocus silently discards the whole interval on any other spelling."
+                  }
+                },
+                "required": [
+                  "steps",
+                  "unit"
+                ],
+                "additionalProperties": false,
+                "description": "Projects only. Sets the review cadence; OmniFocus recomputes the next review date. The interval cannot be cleared."
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Tasks and projects to edit, each named by one stable ID and carrying only the fields it changes. A field left out is untouched; an explicit null clears it. List each object once."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Compute and return the full diff without writing anything. Use this to confirm a large edit before applying it."
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "batch_move_tasks",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "moves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "taskId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Stable ID of the task to move"
+              },
+              "projectId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Move the task to this project ID"
+              },
+              "parentTaskId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Move the task under this parent task ID"
+              },
+              "inbox": {
+                "type": "boolean",
+                "const": true,
+                "description": "Move the task to the Inbox"
+              }
+            },
+            "required": [
+              "taskId"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Confirmed task moves. The whole batch is preflighted and verified automatically."
+        }
+      },
+      "required": [
+        "moves"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "batch_remove_items",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Stable ID of the task or project to remove"
+              },
+              "itemType": {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "project"
+                ],
+                "description": "Type of item to remove ('task' or 'project')"
+              }
+            },
+            "required": [
+              "id",
+              "itemType"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Confirmed tasks or projects to remove. The complete batch is validated before deletion."
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "count_tasks",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskStatus": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Filter by task status: Available, Next, Blocked, DueSoon, Overdue, Completed, Dropped"
+        },
+        "perspective": {
+          "type": "string",
+          "enum": [
+            "inbox",
+            "flagged",
+            "all"
+          ],
+          "description": "Scope: 'inbox', 'flagged', or 'all' (default: all)"
+        },
+        "projectFilter": {
+          "type": "string",
+          "description": "Only count tasks in projects whose name contains this text"
+        },
+        "tagFilter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Only count tasks with these tags"
+        },
+        "exactTagMatch": {
+          "type": "boolean",
+          "description": "Require exact tag name match (default: false)"
+        },
+        "flagged": {
+          "type": "boolean",
+          "description": "Only count flagged (true) or unflagged (false) tasks"
+        },
+        "searchText": {
+          "type": "string",
+          "description": "Only count tasks whose name or note contains this text"
+        },
+        "dueToday": {
+          "type": "boolean",
+          "description": "Only count tasks due today"
+        },
+        "dueThisWeek": {
+          "type": "boolean",
+          "description": "Only count tasks due this week"
+        },
+        "overdue": {
+          "type": "boolean",
+          "description": "Only count overdue tasks"
+        },
+        "completedToday": {
+          "type": "boolean",
+          "description": "Only count tasks completed today"
+        },
+        "completedThisWeek": {
+          "type": "boolean",
+          "description": "Only count tasks completed this week"
+        },
+        "plannedToday": {
+          "type": "boolean",
+          "description": "Only count tasks planned for today"
+        },
+        "plannedThisWeek": {
+          "type": "boolean",
+          "description": "Only count tasks planned for this week"
+        },
+        "createdBefore": {
+          "type": "string",
+          "description": "Only count tasks created strictly before this date/time (ISO format)"
+        },
+        "createdAfter": {
+          "type": "string",
+          "description": "Only count tasks created strictly after this date/time (ISO format)"
+        },
+        "modifiedBefore": {
+          "type": "string",
+          "description": "Only count tasks last modified strictly before this date/time (ISO format)"
+        },
+        "modifiedAfter": {
+          "type": "string",
+          "description": "Only count tasks last modified strictly after this date/time (ISO format)"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "create_project_from_outline",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name shown in OmniFocus"
+            },
+            "note": {
+              "type": "string",
+              "description": "Optional note"
+            },
+            "tagIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "maxItems": 100,
+              "description": "Stable OmniFocus tag IDs; missing tags are never created"
+            },
+            "dueDate": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?(?:Z|[+-]\\d{2}:\\d{2}))?$",
+              "description": "ISO 8601 date or date-time"
+            },
+            "deferDate": {
+              "$ref": "#/properties/project/properties/dueDate",
+              "description": "ISO 8601 date or date-time"
+            },
+            "plannedDate": {
+              "$ref": "#/properties/project/properties/dueDate",
+              "description": "ISO 8601 date or date-time"
+            },
+            "flagged": {
+              "type": "boolean"
+            },
+            "estimatedMinutes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sequential": {
+              "type": "boolean"
+            },
+            "folderId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Stable OmniFocus folder ID"
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/properties/project/properties/name"
+                  },
+                  "note": {
+                    "$ref": "#/properties/project/properties/note"
+                  },
+                  "tagIds": {
+                    "$ref": "#/properties/project/properties/tagIds"
+                  },
+                  "dueDate": {
+                    "$ref": "#/properties/project/properties/dueDate"
+                  },
+                  "deferDate": {
+                    "$ref": "#/properties/project/properties/deferDate"
+                  },
+                  "plannedDate": {
+                    "$ref": "#/properties/project/properties/plannedDate"
+                  },
+                  "flagged": {
+                    "$ref": "#/properties/project/properties/flagged"
+                  },
+                  "estimatedMinutes": {
+                    "$ref": "#/properties/project/properties/estimatedMinutes"
+                  },
+                  "sequential": {
+                    "$ref": "#/properties/project/properties/sequential"
+                  },
+                  "repetition": {
+                    "type": "object",
+                    "properties": {
+                      "ruleString": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "ICS recurrence rule, e.g. FREQ=WEEKLY;BYDAY=FR. Encode UNTIL/COUNT here."
+                      },
+                      "scheduleType": {
+                        "type": "string",
+                        "enum": [
+                          "Regularly",
+                          "FromCompletion"
+                        ]
+                      },
+                      "anchorDateKey": {
+                        "type": "string",
+                        "enum": [
+                          "DueDate",
+                          "DeferDate",
+                          "PlannedDate"
+                        ]
+                      },
+                      "catchUpAutomatically": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "ruleString"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Recurrence applied and verified inside the same creation transaction"
+                  },
+                  "children": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/properties/project/properties/tasks/items"
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "dump_database",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hideCompleted": {
+          "type": "boolean",
+          "description": "Set to false to show completed and dropped tasks (default: true)"
+        },
+        "hideRecurringDuplicates": {
+          "type": "boolean",
+          "description": "Set to true to hide duplicate instances of recurring tasks (default: true)"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "duplicate_task",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "The ID of the task to duplicate"
+        },
+        "taskName": {
+          "type": "string",
+          "description": "The name of the task to duplicate (as fallback if ID not provided)"
+        },
+        "newName": {
+          "type": "string",
+          "description": "Optional new name for the duplicated task (keeps the original name if omitted)"
+        },
+        "includeSubtasks": {
+          "type": "boolean",
+          "description": "Whether to include the task's subtasks in the copy (default: true)"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "edit_item",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The ID of the task or project to edit"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the task or project to edit (as fallback if ID not provided)"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": [
+            "task",
+            "project"
+          ],
+          "description": "Type of item to edit ('task' or 'project')"
+        },
+        "newName": {
+          "type": "string",
+          "description": "New name for the item"
+        },
+        "newNote": {
+          "type": "string",
+          "description": "New note for the item"
+        },
+        "newDueDate": {
+          "type": "string",
+          "description": "New due date in ISO format (YYYY-MM-DD or full ISO date); set to empty string to clear"
+        },
+        "newDeferDate": {
+          "type": "string",
+          "description": "New defer date in ISO format (YYYY-MM-DD or full ISO date); set to empty string to clear"
+        },
+        "newPlannedDate": {
+          "type": "string",
+          "description": "New planned date in ISO format (YYYY-MM-DD or full ISO date); set to empty string to clear"
+        },
+        "newFlagged": {
+          "type": "boolean",
+          "description": "Set flagged status (set to false for no flag, true for flag)"
+        },
+        "newEstimatedMinutes": {
+          "type": "number",
+          "description": "New estimated minutes"
+        },
+        "newStatus": {
+          "type": "string",
+          "enum": [
+            "incomplete",
+            "completed",
+            "dropped"
+          ],
+          "description": "New status for tasks (incomplete, completed, dropped)"
+        },
+        "addTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags to add to the task"
+        },
+        "removeTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags to remove from the task"
+        },
+        "replaceTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags to replace all existing tags with"
+        },
+        "exclusiveTags": {
+          "type": "boolean",
+          "description": "Respect mutually exclusive tag groups when adding/replacing tags (default: true). When a tag belongs to an exclusive group, sibling tags from that group are removed."
+        },
+        "newProjectId": {
+          "type": "string",
+          "description": "For tasks: move task to this project ID"
+        },
+        "newProjectName": {
+          "type": "string",
+          "description": "For tasks: move task to this project name (errors on duplicate names)"
+        },
+        "newParentTaskId": {
+          "type": "string",
+          "description": "For tasks: move task under this parent task ID"
+        },
+        "newParentTaskName": {
+          "type": "string",
+          "description": "For tasks: move task under this parent task name (errors on duplicate names)"
+        },
+        "moveToInbox": {
+          "type": "boolean",
+          "description": "For tasks: move task to inbox"
+        },
+        "newSequential": {
+          "type": "boolean",
+          "description": "Whether the project should be sequential"
+        },
+        "newFolderName": {
+          "type": "string",
+          "description": "New folder to move the project to"
+        },
+        "newProjectStatus": {
+          "type": "string",
+          "enum": [
+            "active",
+            "completed",
+            "dropped",
+            "onHold"
+          ],
+          "description": "New status for projects"
+        }
+      },
+      "required": [
+        "itemType"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "filter_tasks",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskStatus": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Available",
+              "Next",
+              "Blocked",
+              "DueSoon",
+              "Overdue",
+              "Completed",
+              "Dropped"
+            ]
+          },
+          "description": "Filter by task status. Can specify multiple statuses"
+        },
+        "perspective": {
+          "type": "string",
+          "enum": [
+            "inbox",
+            "flagged",
+            "all"
+          ],
+          "description": "Limit search to specific perspective: inbox, flagged, all tasks"
+        },
+        "projectFilter": {
+          "type": "string",
+          "description": "Filter by project name (partial match)"
+        },
+        "tagFilter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Filter by tag name(s). Can be single tag or array of tags"
+        },
+        "exactTagMatch": {
+          "type": "boolean",
+          "description": "Set to true for exact tag name match, false for partial (default: false)"
+        },
+        "dueBefore": {
+          "type": "string",
+          "description": "Show tasks due strictly before this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "dueAfter": {
+          "type": "string",
+          "description": "Show tasks due strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "dueToday": {
+          "type": "boolean",
+          "description": "Show tasks due today"
+        },
+        "dueThisWeek": {
+          "type": "boolean",
+          "description": "Show tasks due this week"
+        },
+        "dueThisMonth": {
+          "type": "boolean",
+          "description": "Show tasks due this month"
+        },
+        "overdue": {
+          "type": "boolean",
+          "description": "Show overdue tasks only"
+        },
+        "deferBefore": {
+          "type": "string",
+          "description": "Show tasks with defer date strictly before this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "deferAfter": {
+          "type": "string",
+          "description": "Show tasks with defer date strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "deferToday": {
+          "type": "boolean",
+          "description": "Show tasks deferred to today"
+        },
+        "deferThisWeek": {
+          "type": "boolean",
+          "description": "Show tasks deferred to this week"
+        },
+        "deferAvailable": {
+          "type": "boolean",
+          "description": "Show tasks whose defer date has passed (now available)"
+        },
+        "plannedBefore": {
+          "type": "string",
+          "description": "Show tasks planned strictly before this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "plannedAfter": {
+          "type": "string",
+          "description": "Show tasks planned strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "plannedToday": {
+          "type": "boolean",
+          "description": "Show tasks planned for today"
+        },
+        "plannedThisWeek": {
+          "type": "boolean",
+          "description": "Show tasks planned for this week"
+        },
+        "plannedThisMonth": {
+          "type": "boolean",
+          "description": "Show tasks planned for this month"
+        },
+        "completedBefore": {
+          "type": "string",
+          "description": "Show tasks completed strictly before this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "completedAfter": {
+          "type": "string",
+          "description": "Show tasks completed strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "completedToday": {
+          "type": "boolean",
+          "description": "Show tasks completed today"
+        },
+        "completedThisWeek": {
+          "type": "boolean",
+          "description": "Show tasks completed this week"
+        },
+        "completedThisMonth": {
+          "type": "boolean",
+          "description": "Show tasks completed this month"
+        },
+        "createdBefore": {
+          "type": "string",
+          "description": "Show tasks created strictly before this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "createdAfter": {
+          "type": "string",
+          "description": "Show tasks created strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "modifiedBefore": {
+          "type": "string",
+          "description": "Show tasks last modified strictly before this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "modifiedAfter": {
+          "type": "string",
+          "description": "Show tasks last modified strictly after this date/time (ISO format: YYYY-MM-DD or full ISO)"
+        },
+        "flagged": {
+          "type": "boolean",
+          "description": "Filter by flagged status"
+        },
+        "searchText": {
+          "type": "string",
+          "description": "Search in task names and notes"
+        },
+        "hasEstimate": {
+          "type": "boolean",
+          "description": "Filter tasks that have time estimates"
+        },
+        "estimateMin": {
+          "type": "number",
+          "description": "Minimum estimated minutes"
+        },
+        "estimateMax": {
+          "type": "number",
+          "description": "Maximum estimated minutes"
+        },
+        "hasNote": {
+          "type": "boolean",
+          "description": "Filter tasks that have notes"
+        },
+        "inInbox": {
+          "type": "boolean",
+          "description": "Filter tasks in inbox"
+        },
+        "limit": {
+          "type": "number",
+          "maximum": 1000,
+          "description": "Maximum number of tasks to return (default: 100)"
+        },
+        "sortBy": {
+          "type": "string",
+          "enum": [
+            "name",
+            "dueDate",
+            "deferDate",
+            "plannedDate",
+            "completedDate",
+            "createdDate",
+            "modifiedDate",
+            "flagged",
+            "project"
+          ],
+          "description": "Sort results by field"
+        },
+        "sortOrder": {
+          "type": "string",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "description": "Sort order (default: asc)"
+        },
+        "showSubtasks": {
+          "type": "boolean",
+          "description": "Expand each matching task's subtask tree (default: false)"
+        },
+        "maxSubtaskDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum subtask levels to expand; omitted means unlimited"
+        },
+        "outputMode": {
+          "type": "string",
+          "enum": [
+            "detailed",
+            "compact"
+          ],
+          "description": "Output detail: detailed (default) or compact for broad planning queries"
+        },
+        "cursor": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Opaque continuation cursor returned by a previous filter_tasks page"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "get_projects",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "string",
+          "enum": [
+            "all",
+            "due_for_review"
+          ],
+          "description": "Project view: all (default) or due_for_review."
+        },
+        "status": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "OnHold",
+              "Done",
+              "Dropped"
+            ]
+          },
+          "description": "Project statuses to include (all view only)."
+        },
+        "folderName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Folder-name filter (all view only)."
+        },
+        "includeReviewData": {
+          "type": "boolean",
+          "description": "Include review fields (default: true; all view only)."
+        },
+        "includeOnHold": {
+          "type": "boolean",
+          "description": "Include on-hold projects (due_for_review view only)."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "get_task_by_id",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "The ID of the task to retrieve"
+        },
+        "taskName": {
+          "type": "string",
+          "description": "The name of the task to retrieve (alternative to taskId)"
+        },
+        "showSubtasks": {
+          "type": "boolean",
+          "description": "Expand the task's subtask tree (default: false)"
+        },
+        "maxSubtaskDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum subtask levels to expand; omitted means unlimited"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "get_tasks",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "inbox",
+            "flagged",
+            "forecast",
+            "tag",
+            "custom"
+          ],
+          "description": "Task view to read. Each source accepts only its documented source-specific parameters."
+        },
+        "tagName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required when source is tag."
+        },
+        "perspectiveName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required when source is custom."
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "Forecast lookahead days (default: 7; forecast only)."
+        },
+        "hideCompleted": {
+          "type": "boolean",
+          "description": "Hide completed tasks (default: true; all sources)."
+        },
+        "projectFilter": {
+          "type": "string",
+          "description": "Filter by project name (flagged only)."
+        },
+        "exactMatch": {
+          "type": "boolean",
+          "description": "Require an exact tag match (default: false; tag only)."
+        },
+        "showSubtasks": {
+          "type": "boolean",
+          "description": "Expand each matching task subtask tree (not custom)."
+        },
+        "maxSubtaskDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum subtask levels to expand (not custom)."
+        },
+        "displayMode": {
+          "type": "string",
+          "enum": [
+            "project_tree",
+            "task_tree",
+            "flat"
+          ],
+          "description": "Custom perspective display mode (custom only)."
+        },
+        "showHierarchy": {
+          "type": "boolean",
+          "description": "Legacy custom perspective hierarchy option (custom only)."
+        },
+        "groupByProject": {
+          "type": "boolean",
+          "description": "Legacy custom perspective grouping option (custom only)."
+        },
+        "includeDeferredOnly": {
+          "type": "boolean",
+          "description": "Show only deferred tasks becoming available (forecast only)."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum tasks in flat custom perspective mode (custom only)."
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "manage_folders",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "get",
+            "add",
+            "edit",
+            "remove"
+          ],
+          "description": "Folder operation to perform."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Folder ID (get/edit/remove only)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Folder name (required for add; fallback identifier otherwise)."
+        },
+        "newName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "New folder name (edit only)."
+        },
+        "parentFolderName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parent folder name (add only)."
+        },
+        "newParentFolderName": {
+          "type": "string",
+          "description": "New parent folder name (edit only); use an empty string for root."
+        },
+        "includeDropped": {
+          "type": "boolean",
+          "description": "Include dropped folders (default: true; list only)."
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "manage_perspectives",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "get",
+            "update"
+          ],
+          "description": "list: every custom perspective. get: one perspective with its rules explained. update: rewrite name, rules, aggregation, or icon colour in place."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Perspective identifier (get/update). Preferred over name."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Perspective name (get/update). This is a perspective, not a tag."
+        },
+        "newName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Rename the perspective (update)."
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "match": {
+              "type": "string",
+              "enum": [
+                "all",
+                "any",
+                "none"
+              ],
+              "description": "How the top-level rules combine."
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "repeats",
+                              "is-leaf",
+                              "is-group",
+                              "is-project",
+                              "is-project-or-group",
+                              "has-due-date",
+                              "has-defer-date",
+                              "has-planned-date",
+                              "has-duration",
+                              "untagged",
+                              "in-inbox",
+                              "in-single-actions-list"
+                            ]
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False keeps the rule stored but switched off, matching the OmniFocus UI toggle. Defaults to true."
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "availability"
+                          },
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "firstAvailable",
+                              "available",
+                              "remaining",
+                              "completed",
+                              "dropped"
+                            ]
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "status"
+                          },
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "flagged"
+                            ]
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "tag-status"
+                          },
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "remaining",
+                              "onHold",
+                              "dropped",
+                              "stalled"
+                            ]
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "project-status"
+                          },
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "remaining",
+                              "onHold",
+                              "completed",
+                              "dropped",
+                              "stalled",
+                              "pending"
+                            ]
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "tagged-any",
+                              "tagged-all",
+                              "within-focus"
+                            ]
+                          },
+                          "refs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "description": "OmniFocus primary key. Preferred: needs no name lookup."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "description": "Display name, resolved when no id is given. Tags accept a full path such as \"团队 / 守一\". Ambiguous names are rejected."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "minItems": 1
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "refs"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "search"
+                          },
+                          "terms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "minItems": 1
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "terms"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "within-duration"
+                          },
+                          "minutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "minutes"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "date"
+                          },
+                          "field": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "defer",
+                              "planned",
+                              "completed",
+                              "added",
+                              "dropped"
+                            ],
+                            "description": "Omni documents a \"changed\" field but the filter engine ignores it, so it is not accepted."
+                          },
+                          "when": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "today"
+                              },
+                              {
+                                "type": "string",
+                                "const": "tomorrow"
+                              },
+                              {
+                                "type": "string",
+                                "const": "yesterday"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "on": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Date phrase OmniFocus parses, e.g. \"today\" or \"next monday\"."
+                                  }
+                                },
+                                "required": [
+                                  "on"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "inThePast": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "year",
+                                          "month",
+                                          "week",
+                                          "day",
+                                          "hour"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "inThePast"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "inTheNext": {
+                                    "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/8/properties/when/anyOf/4/properties/inThePast"
+                                  }
+                                },
+                                "required": [
+                                  "inTheNext"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "between": {
+                                    "type": "object",
+                                    "properties": {
+                                      "after": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "before": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "after",
+                                      "before"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "Date window. Use null for an unbounded side. Both keys are always required: OmniFocus ignores the rule if either is missing."
+                                  }
+                                },
+                                "required": [
+                                  "between"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "field",
+                          "when"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "raw"
+                          },
+                          "native": {
+                            "type": "object",
+                            "additionalProperties": {},
+                            "description": "A rule this tool does not model, preserved verbatim from a previous read. Do not invent these."
+                          },
+                          "enabled": {
+                            "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "native"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "match": {
+                        "type": "string",
+                        "enum": [
+                          "all",
+                          "any",
+                          "none"
+                        ]
+                      },
+                      "rules": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/properties/rules/properties/rules/items"
+                        },
+                        "minItems": 1
+                      },
+                      "enabled": {
+                        "$ref": "#/properties/rules/properties/rules/items/anyOf/0/anyOf/0/properties/enabled"
+                      }
+                    },
+                    "required": [
+                      "match",
+                      "rules"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "match",
+            "rules"
+          ],
+          "additionalProperties": false,
+          "description": "Complete replacement rule document (update). Always read the perspective first and send the full tree back, including any \"raw\" rules, or they will be lost."
+        },
+        "iconColor": {
+          "type": "string",
+          "pattern": "^#?[0-9a-fA-F]{6}$",
+          "description": "Perspective icon colour as a hex string such as \"#3399EE\"."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Validate and report the diff without writing (update)."
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "manage_tags",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "search",
+            "add",
+            "edit",
+            "remove"
+          ],
+          "description": "Tag operation to perform."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tag ID (edit/remove only)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tag name (required for add; fallback identifier otherwise)."
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Search text (required for search)."
+        },
+        "newName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "New tag name (edit only)."
+        },
+        "newStatus": {
+          "type": "string",
+          "enum": [
+            "active",
+            "onHold",
+            "dropped"
+          ],
+          "description": "New tag status (edit only)."
+        },
+        "parentTagName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parent tag name (add only)."
+        },
+        "newParentTagName": {
+          "type": "string",
+          "description": "New parent tag name (edit only); use an empty string for root."
+        },
+        "exactMatch": {
+          "type": "boolean",
+          "description": "Require exact name match (search only)."
+        },
+        "includeInactive": {
+          "type": "boolean",
+          "description": "Include paused/inactive tags (list/search only)."
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": true
+  },
+  {
+    "name": "manage_task_notifications",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "add",
+            "remove"
+          ],
+          "description": "Notification operation to perform."
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Task ID (preferred identifier)."
+        },
+        "taskName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Task name (fallback identifier)."
+        },
+        "absoluteDate": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ISO 8601 notification time (add only)."
+        },
+        "relativeMinutes": {
+          "type": "number",
+          "description": "Minutes relative to the due date; negative is before due (add only)."
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "0-based notification index (remove only)."
+        },
+        "removeAll": {
+          "type": "boolean",
+          "const": true,
+          "description": "Remove every notification (remove only)."
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "mark_projects_reviewed",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "projectIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Stable IDs of projects the user explicitly confirmed as reviewed."
+        }
+      },
+      "required": [
+        "projectIds"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "move_task",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The ID of the task to move"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the task to move (fallback if ID not provided)"
+        },
+        "targetProjectId": {
+          "type": "string",
+          "description": "Destination project ID"
+        },
+        "targetProjectName": {
+          "type": "string",
+          "description": "Destination project name (errors on duplicate names)"
+        },
+        "targetParentTaskId": {
+          "type": "string",
+          "description": "Destination parent task ID"
+        },
+        "targetParentTaskName": {
+          "type": "string",
+          "description": "Destination parent task name (errors on duplicate names)"
+        },
+        "targetInbox": {
+          "type": "boolean",
+          "description": "Move task to inbox"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "read_task_attachment",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "The ID of the task that owns the attachment"
+        },
+        "taskName": {
+          "type": "string",
+          "description": "The name of the task that owns the attachment"
+        },
+        "attachmentId": {
+          "type": "string",
+          "description": "The attachment ID reported by get_task_by_id"
+        },
+        "attachmentName": {
+          "type": "string",
+          "description": "The attachment name reported by get_task_by_id"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "remove_item",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The ID of the task or project to remove"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the task or project to remove (as fallback if ID not provided)"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": [
+            "task",
+            "project"
+          ],
+          "description": "Type of item to remove ('task' or 'project')"
+        }
+      },
+      "required": [
+        "itemType"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  },
+  {
+    "name": "set_repetition_rule",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "The ID of the task to modify"
+        },
+        "ruleString": {
+          "type": "string",
+          "description": "ICS recurrence rule string, e.g. FREQ=WEEKLY;INTERVAL=2. Defaults to FREQ=WEEKLY."
+        },
+        "scheduleType": {
+          "type": "string",
+          "enum": [
+            "Regularly",
+            "FromCompletion"
+          ],
+          "description": "How the next occurrence is scheduled. Regularly repeats from assigned dates; FromCompletion repeats after completion."
+        },
+        "anchorDateKey": {
+          "type": "string",
+          "enum": [
+            "DueDate",
+            "DeferDate",
+            "PlannedDate"
+          ],
+          "description": "Which date property is advanced when the task repeats."
+        },
+        "catchUpAutomatically": {
+          "type": "boolean",
+          "description": "When true, missed occurrences are skipped and the next future occurrence is created."
+        },
+        "endDate": {
+          "type": "string",
+          "description": "ISO date string for when the repetition ends. Encoded into the rule as UNTIL=."
+        },
+        "count": {
+          "type": "number",
+          "description": "Number of repetitions after which the rule ends. Encoded into the rule as COUNT=."
+        },
+        "clear": {
+          "type": "boolean",
+          "description": "Set to true to remove the repetition rule from the task."
+        }
+      },
+      "required": [
+        "taskId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "hasOutputSchema": false
+  }
+]
