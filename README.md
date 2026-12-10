@@ -153,6 +153,8 @@ claude mcp add -s project omnifocus-enhanced -- npx -y omnifocus-mcp-enhanced
 
 After adding, run `claude` once in the project directory and approve the pending MCP connection.
 
+> **Pinning.** npm `latest` (2.2.0) fails output validation on `filter_tasks`, `get_projects` and `get_tasks` forecast on real data. To run 2.4.0 reproducibly, use a local build at a fork tag in a dedicated directory. See [docs/pinning.md](https://github.com/unclespeedo/omnifocus-mcp-enhanced/blob/main/docs/pinning.md).
+
 ### Claude Desktop / Cowork
 
 Add the server to `~/Library/Application Support/Claude/claude_desktop_config.json`:
