@@ -73,7 +73,7 @@ test('both READMEs advertise the counts the server actually registers', () => {
   assert.match(
     chinese,
     new RegExp(
-      `\\*\\*${counts.tools} 个工具（其中 ${counts.toolsWithOutputSchema} 个带结构化输出）、${counts.prompts} 个 Prompts、${counts.resources} 个 Resources\\*\\*`,
+      `\\*\\*${counts.tools} \u4e2a\u5de5\u5177（\u5176\u4e2d ${counts.toolsWithOutputSchema} \u4e2a\u5e26\u7ed3\u6784\u5316\u8f93\u51fa）、${counts.prompts} \u4e2a Prompts、${counts.resources} \u4e2a Resources\\*\\*`,
     ),
     'README.zh.md surface line must match the registered counts',
   );
@@ -85,7 +85,7 @@ test('both READMEs advertise the counts the server actually registers', () => {
   );
   assert.match(
     chinese,
-    new RegExp(`${counts.prompts} 个引导式工作流`),
+    new RegExp(`${counts.prompts} \u4e2a\u5f15\u5bfc\u5f0f\u5de5\u4f5c\u6d41`),
     'README.zh.md prompt bullet must match the registered prompt count',
   );
 });
@@ -99,7 +99,7 @@ test('the tool reference heading matches the registered tool count', () => {
   );
   assert.match(
     readDoc('README.zh.md'),
-    new RegExp(`完整工具参考——${counts.tools} 个工具`),
+    new RegExp(`\u5b8c\u6574\u5de5\u5177\u53c2\u8003——${counts.tools} \u4e2a\u5de5\u5177`),
   );
 });
 

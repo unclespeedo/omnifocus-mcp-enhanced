@@ -100,14 +100,14 @@ test('reference ids are resolved to display names for reading', () => {
   const document = nativeToFriendly(
     [{ actionHasAnyOfTags: ['tag-1', 'tag-2'] }],
     'all',
-    { 'tag-1': '团队 / 守一' },
+    { 'tag-1': '\u56e2\u961f / \u5b88\u4e00' },
   );
   const node = document.rules[0];
   assert.ok('type' in node && node.type === 'tagged-any');
   assert.deepEqual(
     'refs' in node ? node.refs : [],
     [
-      { id: 'tag-1', name: '团队 / 守一' },
+      { id: 'tag-1', name: '\u56e2\u961f / \u5b88\u4e00' },
       { id: 'tag-2', name: null },
     ],
   );
@@ -116,10 +116,10 @@ test('reference ids are resolved to display names for reading', () => {
 test('a reference given only by name becomes a placeholder for the writer', () => {
   const document: PerspectiveRuleDocument = {
     match: 'all',
-    rules: [{ type: 'tagged-any', refs: [{ name: '深度工作' }] }],
+    rules: [{ type: 'tagged-any', refs: [{ name: '\u6df1\u5ea6\u5de5\u4f5c' }] }],
   };
   assert.deepEqual(friendlyToNative(document).rules, [
-    { actionHasAnyOfTags: [{ $ref: { kind: 'tag', name: '深度工作' } }] },
+    { actionHasAnyOfTags: [{ $ref: { kind: 'tag', name: '\u6df1\u5ea6\u5de5\u4f5c' } }] },
   ]);
 });
 

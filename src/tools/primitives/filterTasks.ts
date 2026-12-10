@@ -8,22 +8,22 @@ import {
 import { decodeFilterTasksCursor, encodeFilterTasksCursor } from './filterTasksCursor.js';
 
 export interface FilterTasksOptions {
-  // 🎯 任务状态过滤
+  // 🎯 Task status filters
   taskStatus?: string[];
 
-  // 📍 透视范围
+  // 📍 Perspective scope
   perspective?: 'inbox' | 'flagged' | 'all' | 'custom';
 
-  // 💫 自定义透视参数
+  // 💫 Custom perspective parameters
   // Native custom perspective membership is read through get_tasks with
   // source=custom; combining it with arbitrary filters is not valid.
 
-  // 📁 项目/标签过滤
+  // 📁 Project/tag filters
   projectFilter?: string;
   tagFilter?: string | string[];
   exactTagMatch?: boolean;
 
-  // 📅 截止日期过滤
+  // 📅 Due date filters
   dueBefore?: string;
   dueAfter?: string;
   dueToday?: boolean;
@@ -31,21 +31,21 @@ export interface FilterTasksOptions {
   dueThisMonth?: boolean;
   overdue?: boolean;
 
-  // 🚀 推迟日期过滤
+  // 🚀 Defer date filters
   deferBefore?: string;
   deferAfter?: string;
   deferToday?: boolean;
   deferThisWeek?: boolean;
   deferAvailable?: boolean;
 
-  // 🗓 计划日期过滤
+  // 🗓 Planned date filters
   plannedBefore?: string;
   plannedAfter?: string;
   plannedToday?: boolean;
   plannedThisWeek?: boolean;
   plannedThisMonth?: boolean;
 
-  // ✅ 完成日期过滤
+  // ✅ Completion date filters
   completedBefore?: string;
   completedAfter?: string;
   completedToday?: boolean;
@@ -53,15 +53,15 @@ export interface FilterTasksOptions {
   completedThisWeek?: boolean;
   completedThisMonth?: boolean;
 
-  // 🆕 创建日期过滤
+  // 🆕 Creation date filters
   createdBefore?: string;
   createdAfter?: string;
 
-  // 🔄 修改日期过滤
+  // 🔄 Modification date filters
   modifiedBefore?: string;
   modifiedAfter?: string;
 
-  // 🚩 其他维度
+  // 🚩 Other criteria
   flagged?: boolean;
   searchText?: string;
   hasEstimate?: boolean;
@@ -70,7 +70,7 @@ export interface FilterTasksOptions {
   hasNote?: boolean;
   inInbox?: boolean;
 
-  // 📊 输出控制
+  // 📊 Output controls
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
@@ -109,7 +109,7 @@ export async function filterTasks(
   options: FilterTasksOptions = {},
 ): Promise<FilterTasksResult> {
   try {
-    // 设置默认值
+    // Set defaults
     const {
       perspective = 'all',
       exactTagMatch = false,
@@ -145,7 +145,7 @@ export async function filterTasks(
       return textOnlyResult(result);
     }
 
-    // 如果结果是对象，格式化它
+    // If the result is an object, format it
     if (result && typeof result === 'object') {
       const data = result as any;
 
@@ -153,10 +153,10 @@ export async function filterTasks(
         throw new Error(data.error);
       }
 
-      // 格式化过滤结果
+      // Format filter results
       let output = `# 🔍 FILTERED TASKS\n\n`;
 
-      // 显示过滤条件摘要
+      // Show filter summary
       const filterSummary = buildFilterSummary(options);
       if (filterSummary) {
         output += `**Filter**: ${filterSummary}\n\n`;
@@ -176,7 +176,7 @@ export async function filterTasks(
         if (taskCount === 0) {
           output += '🎯 No tasks match your filter criteria.\n';
 
-          // 提供一些建议
+          // Offer some suggestions
           output += '\n**Tips**:\n';
           output += '- Try broadening your search criteria\n';
           output += '- Check if tasks exist in the specified project/tags\n';
@@ -199,7 +199,7 @@ export async function filterTasks(
             output += `Displayed as ${limitedTasks.length} task tree${limitedTasks.length === 1 ? '' : 's'} to avoid duplicate subtasks.\n\n`;
           }
 
-          // 按项目分组显示任务
+          // Show tasks grouped by project
           const tasksByProject = groupTasksByProject(limitedTasks);
 
           tasksByProject.forEach((tasks, projectName) => {
@@ -219,7 +219,7 @@ export async function filterTasks(
             }
           });
 
-          // 显示排序信息
+          // Show sort info
           output += `\n📊 **Sorted by**: ${sortBy} (${sortOrder})\n`;
           if (data.hasMore && data.lastSortTuple) {
             nextCursor = encodeFilterTasksCursor(options, {
@@ -288,7 +288,7 @@ export function formatCompactTaskTreeNode(task: TaskTreeNode, showSubtasks: bool
   return output;
 }
 
-// 构建过滤条件摘要
+// Build filter summary
 function buildFilterSummary(options: FilterTasksOptions): string {
   const conditions: string[] = [];
 
@@ -357,7 +357,7 @@ function buildFilterSummary(options: FilterTasksOptions): string {
   return conditions.length > 0 ? conditions.join(' | ') : '';
 }
 
-// 按项目分组任务
+// Group tasks by project
 function groupTasksByProject(tasks: any[]): Map<string, any[]> {
   const grouped = new Map<string, any[]>();
 
@@ -373,17 +373,17 @@ function groupTasksByProject(tasks: any[]): Map<string, any[]> {
   return grouped;
 }
 
-// 格式化单个任务
+// Format a single task
 function formatTask(task: any): string {
   let output = '';
 
-  // 任务基本信息
+  // Basic task info
   const flagSymbol = task.flagged ? '🚩 ' : '';
   const statusEmoji = getStatusEmoji(task.taskStatus);
 
   output += `${statusEmoji} ${flagSymbol}${task.name}`;
 
-  // 日期信息
+  // Date info
   const dateInfo: string[] = [];
   if (task.dueDate) {
     const dueDateStr = new Date(task.dueDate).toLocaleDateString();
@@ -410,7 +410,7 @@ function formatTask(task: any): string {
     output += ` [${dateInfo.join(', ')}]`;
   }
 
-  // 其他信息
+  // Other info
   const additionalInfo: string[] = [];
 
   if (task.taskStatus && task.taskStatus !== 'Available') {
@@ -433,12 +433,12 @@ function formatTask(task: any): string {
 
   output += '\n';
 
-  // 任务备注
+  // Task note
   if (task.note && task.note.trim()) {
     output += `  📝 ${task.note.trim()}\n`;
   }
 
-  // 标签
+  // Tags
   if (task.tags && task.tags.length > 0) {
     const tagNames = task.tags
       .map((tag: TaskTag) => tag.path || tag.name)
@@ -449,7 +449,7 @@ function formatTask(task: any): string {
   return output;
 }
 
-// 获取状态对应的emoji
+// Get the emoji for a status
 function getStatusEmoji(status: string): string {
   const statusMap: { [key: string]: string } = {
     Available: '⚪',

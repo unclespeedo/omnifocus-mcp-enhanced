@@ -59,10 +59,10 @@ test('custom perspective reads preserve a user perspective change during collect
 });
 
 test('custom perspective reads serialize full tag paths', () => {
-  const team = { id: { primaryKey: 'tag-team' }, name: '团队', parent: null };
+  const team = { id: { primaryKey: 'tag-team' }, name: '\u56e2\u961f', parent: null };
   const member = {
     id: { primaryKey: 'tag-member' },
-    name: '守一',
+    name: '\u5b88\u4e00',
     parent: team,
   };
   const { result } = runPerspectiveScript(false, {
@@ -86,8 +86,8 @@ test('custom perspective reads serialize full tag paths', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(result.taskMap['task-1'].tags)), [
     {
       id: 'tag-member',
-      name: '守一',
-      path: '团队 / 守一',
+      name: '\u5b88\u4e00',
+      path: '\u56e2\u961f / \u5b88\u4e00',
       ancestorIds: ['tag-team'],
     },
   ]);

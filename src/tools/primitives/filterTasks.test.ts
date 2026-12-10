@@ -331,10 +331,10 @@ test('filterTasks OmniJS paginates null-last values in both directions', () => {
 });
 
 test('filterTasks OmniJS serializes full assigned tag paths', () => {
-  const team = { id: { primaryKey: 'tag-team' }, name: '团队', parent: null };
+  const team = { id: { primaryKey: 'tag-team' }, name: '\u56e2\u961f', parent: null };
   const member = {
     id: { primaryKey: 'tag-member' },
-    name: '守一',
+    name: '\u5b88\u4e00',
     parent: team,
   };
   const result = runFilter([task('nested', { tags: [member] })], {}, NOW);
@@ -342,8 +342,8 @@ test('filterTasks OmniJS serializes full assigned tag paths', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(result.tasks[0].tags)), [
     {
       id: 'tag-member',
-      name: '守一',
-      path: '团队 / 守一',
+      name: '\u5b88\u4e00',
+      path: '\u56e2\u961f / \u5b88\u4e00',
       ancestorIds: ['tag-team'],
     },
   ]);

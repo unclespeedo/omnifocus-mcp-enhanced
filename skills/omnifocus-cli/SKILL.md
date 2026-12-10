@@ -123,7 +123,7 @@ lists unnecessarily:
 2. Fetch bounded candidates with `filter-tasks --output-mode compact`.
 3. Deduplicate candidates by stable task ID.
 4. Select exactly three priorities when at least three eligible tasks exist.
-5. Output `今日重点`, `可执行下一步`, `阻塞项`, and `容量/截止风险`.
+5. Output `Today's priorities`, `Actionable next steps`, `Blockers`, and `Capacity/due-date risk`.
 6. Summarize proposed changes and ask once before applying them.
 
 ```bash
