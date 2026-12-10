@@ -32,10 +32,11 @@ Known gaps [#11](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/11
 [#13](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/13) behave identically
 on 2.2.0 and 2.4.0. They apply to either pin and do not affect the choice.
 
-CI is currently red because of an unrelated `npm audit` failure
-([#9](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/9)), which also skips
-`npm test`. The justification for a pin is the local `npm test` run plus the results
-table above, not CI.
+CI used to be red because an `npm audit` failure
+([#9](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/9)) skipped
+`npm test`. Tests now run on their own, and the audit is a separate non-blocking job
+with its one remaining advisory recorded in [`audit-exceptions.md`](audit-exceptions.md).
+The justification for a pin is still the `npm test` run plus the results table above.
 
 ## Tag naming
 
