@@ -4,12 +4,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +22,37 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
       - run: npm test
+
+  # Advisory check, kept separate so a newly published advisory can never hide
+  # the test result. Known exceptions are recorded in docs/audit-exceptions.md.
+  audit:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: npm audit
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high > audit.txt 2>&1
+          status=$?
+          {
+            echo '## npm audit (production dependencies, high and above)'
+            echo
+            if [ "$status" -eq 0 ]; then
+              echo 'No advisories at or above high severity.'
+            else
+              echo 'Advisories found. Known exceptions: docs/audit-exceptions.md'
+            fi
+            echo
+            echo '```'
+            cat audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat audit.txt
+          exit "$status"
