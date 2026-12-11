@@ -38,6 +38,20 @@ CI used to be red because an `npm audit` failure
 with its one remaining advisory recorded in [`audit-exceptions.md`](audit-exceptions.md).
 The justification for a pin is still the `npm test` run plus the results table above.
 
+## Current pin
+
+| | |
+|---|---|
+| Tag | `gtd-mcp-2.4.0-1` (annotated, pushed to this fork) |
+| Commit | `88fa1375c27f49f03dcc13860959dfd57ab2ecb8` |
+
+`gtd-mcp-2.4.0` (commit `fdd39a4`) is superseded: it has the same source but the older
+lockfile that `npm audit` flags ([#9](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/9)).
+The results table above was recorded on 2.4.0 before that lockfile update. On the pinned
+commit, the read-only live checks (`handshake`, `reads`, `pagination`) passed 29 of 29,
+the tool and schema surface was identical to the recorded 2.4.0 snapshot (26 tools), and
+`npm test` passed 451 of 451. Write checks were not re-run for this tag.
+
 ## Tag naming
 
 ```
@@ -87,8 +101,8 @@ checkout.
 ```bash
 git clone https://github.com/unclespeedo/omnifocus-mcp-enhanced.git <pinned-dir>
 cd <pinned-dir>
-git checkout gtd-mcp-2.4.0
-git describe --exact-match        # prints gtd-mcp-2.4.0
+git checkout gtd-mcp-2.4.0-1
+git describe --exact-match        # prints gtd-mcp-2.4.0-1
 npm ci && npm run build
 ```
 
@@ -96,7 +110,7 @@ Or, from an existing clone, a worktree at the tag:
 
 ```bash
 git fetch --tags fork
-git worktree add --detach <pinned-dir> gtd-mcp-2.4.0
+git worktree add --detach <pinned-dir> gtd-mcp-2.4.0-1
 cd <pinned-dir> && npm ci && npm run build
 ```
 
@@ -146,8 +160,11 @@ node scripts/live-verify.mjs --server <pinned-dir>/dist/server.js \
 ```
 
 This procedure (checkout at a tag, `git describe --exact-match`, SHA check, build, live
-read checks) has been exercised on a local, unpushed tag. It has not been exercised
-against a real client configuration.
+read checks) has been exercised on the commit now tagged `gtd-mcp-2.4.0-1`, using a throwaway
+MCP config. It has not been exercised against a real client configuration. In particular,
+every `outputSchema` and input schema declares JSON Schema draft-07, and it is not
+verified which clients accept that (see
+[#15](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/15)).
 
 ## Upstream npm releases
 
