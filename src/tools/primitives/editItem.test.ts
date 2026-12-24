@@ -47,6 +47,28 @@ test('validateEditItemParams rejects conflicting destination types', () => {
   assert.match(validation.error || '', /Invalid destination selection/);
 });
 
+test('validateEditItemParams rejects newStatus on a project', () => {
+  const validation = validateEditItemParams({
+    id: 'project-1',
+    itemType: 'project',
+    newStatus: 'dropped'
+  });
+
+  assert.equal(validation.valid, false);
+  assert.match(validation.error || '', /use newProjectStatus/);
+});
+
+test('validateEditItemParams rejects newProjectStatus on a task', () => {
+  const validation = validateEditItemParams({
+    id: 'task-1',
+    itemType: 'task',
+    newProjectStatus: 'dropped'
+  });
+
+  assert.equal(validation.valid, false);
+  assert.match(validation.error || '', /use newStatus/);
+});
+
 test('generateAppleScript adds duplicate-safe source lookup by task name', () => {
   const script = generateAppleScript({
     name: 'Duplicate Name',

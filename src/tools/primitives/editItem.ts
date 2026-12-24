@@ -62,6 +62,21 @@ export function validateEditItemParams(params: EditItemParams): { valid: boolean
     };
   }
 
+  // A status in the other type's field would change nothing yet report success.
+  if (params.itemType === 'project' && params.newStatus !== undefined) {
+    return {
+      valid: false,
+      error: 'newStatus is for tasks. For a project, use newProjectStatus.'
+    };
+  }
+
+  if (params.itemType === 'task' && params.newProjectStatus !== undefined) {
+    return {
+      valid: false,
+      error: 'newProjectStatus is for projects. For a task, use newStatus.'
+    };
+  }
+
   const hasMoveTarget = hasTaskMoveTarget(params);
 
   if (params.itemType !== 'task' && hasMoveTarget) {
@@ -158,7 +173,8 @@ ${datePreamble}
 `;
   }
 
-  if (name) {
+  // A given ID that is not found must not fall through to a name match.
+  if (name && !id) {
     script += `
         -- Resolve by name with duplicate protection
         if foundItem is missing value then
@@ -375,7 +391,14 @@ ${datePreamble}
         script += `
           -- Mark task as dropped (the dropped property is read-only)
           mark dropped foundItem
-          set end of changedProperties to "status (dropped)"
+          -- Read back: a repeating task drops a clone and stays live
+          if dropped of foundItem then
+            set end of changedProperties to "status (dropped), ID " & itemId
+          else if repetition rule of foundItem is not missing value then
+            set end of changedProperties to "this occurrence dropped; the series continues, ID " & itemId
+          else
+            return "{\\\"success\\\":false,\\\"error\\\":\\"" & my jsonEscape("Task " & itemId & " was not dropped: it is still live and does not repeat.") & "\\\"}"
+          end if
 `;
       } else if (params.newStatus === 'incomplete') {
         script += `
@@ -467,14 +490,11 @@ ${datePreamble}
     if (params.newProjectStatus !== undefined) {
       const statusValue = params.newProjectStatus === 'active' ? 'active status' :
         params.newProjectStatus === 'completed' ? 'done status' :
-          'on hold status';
-      // Dropping goes through the command, which keeps a repeating series alive.
-      const statusCommand = params.newProjectStatus === 'dropped'
-        ? 'mark dropped foundItem'
-        : `set status of foundItem to ${statusValue}`;
+          params.newProjectStatus === 'dropped' ? 'dropped status' :
+            'on hold status';
       script += `
           -- Update project status
-          ${statusCommand}
+          set status of foundItem to ${statusValue}
           set end of changedProperties to "status"
 `;
     }

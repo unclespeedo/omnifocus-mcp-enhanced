@@ -149,8 +149,7 @@ export async function handler(
         if (result.error.includes('Item not found')) {
           errorMsg = `${args.itemType.charAt(0).toUpperCase() + args.itemType.slice(1)} not found`;
           if (args.id) errorMsg += ` with ID "${args.id}"`;
-          if (args.name)
-            errorMsg += `${args.id ? ' or' : ' with'} name "${args.name}"`;
+          else if (args.name) errorMsg += ` with name "${args.name}"`;
           errorMsg += '.';
         } else {
           errorMsg += `: ${result.error}`;

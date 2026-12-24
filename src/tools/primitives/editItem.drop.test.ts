@@ -26,6 +26,7 @@ interface FakeItem {
   note: string;
   repeats: boolean;
   refuses?: string;
+  ignoresDrop?: boolean;
 }
 
 const FAKE_OSASCRIPT = `
@@ -34,7 +35,9 @@ const script = readFileSync(process.argv[2], 'utf8');
 const state = JSON.parse(readFileSync(process.env.FAKE_OF_STATE, 'utf8'));
 const reply = (value) => process.stdout.write(JSON.stringify(value));
 const found = script.match(/first flattened (task|project) where id = "([^"]+)"/);
-const item = found && state.items.find((i) => i.kind === found[1] && i.id === found[2]);
+const byName = script.match(/flattened (task|project)s where name = "([^"]+)"/);
+const item = (found && state.items.find((i) => i.kind === found[1] && i.id === found[2]))
+  || (byName && state.items.find((i) => i.kind === byName[1] && i.name === byName[2]));
 if (!item) {
   reply({ success: false, error: 'Item not found' });
   process.exit(0);
@@ -46,6 +49,7 @@ const lines = script.slice(start, end).split('\\n').slice(1)
 const changed = [];
 const markDropped = () => {
   if (item.refuses) throw new Error(item.refuses);
+  if (item.ignoresDrop) return;
   if (item.repeats) {
     // A dropped clone is created; the current instance moves to the next repeat.
     state.items.push({ ...item, id: item.id + '.0', repeats: false, dropped: true });
@@ -54,11 +58,32 @@ const markDropped = () => {
     item.dropped = true;
   }
 };
+// One flat if / else if / else block, as used by the read-back after a drop.
+let inIf = false;
+let taken = false;
+let running = true;
+const test = (condition) => {
+  if (condition === 'dropped of foundItem') return item.dropped;
+  if (condition === 'repetition rule of foundItem is not missing value') return item.repeats;
+  throw new Error('stand-in does not know: ' + condition);
+};
 try {
   for (const line of lines) {
+    const branch = line.match(/^(if|else if) (.*) then$/);
+    if (branch) {
+      if (branch[1] === 'if') { inIf = true; taken = false; }
+      running = !taken && test(branch[2]);
+      taken = taken || running;
+      continue;
+    }
+    if (inIf && line === 'else') { running = !taken; continue; }
+    if (inIf && line === 'end if') { inIf = false; running = true; continue; }
+    if (!running) continue;
     state.commands.push(line);
-    const note = line.match(/^set end of changedProperties to "(.*)"$/);
-    if (note) changed.push(note[1]);
+    const note = line.match(/^set end of changedProperties to "([^"]*)"( & itemId)?$/);
+    const failure = line.match(/^return .*jsonEscape\\("([^"]*)" & itemId & "([^"]*)"\\)/);
+    if (note) changed.push(note[1] + (note[2] ? item.id : ''));
+    else if (failure) throw new Error(failure[1] + item.id + failure[2]);
     else if (line === 'mark dropped foundItem') markDropped();
     else if (/^set (dropped|completed) of foundItem to /.test(line)) {
       const property = line.split(' ')[1];
@@ -66,6 +91,7 @@ try {
         : item.container === 'inbox' ? 'inbox task' : 'task';
       throw new Error("Can't set " + property + ' of ' + label + ' to true.');
     } else if (line === 'set status of foundItem to dropped status') {
+      if (item.refuses) throw new Error(item.refuses);
       item.status = 'dropped status';
     } else throw new Error('stand-in does not know: ' + line);
   }
@@ -109,12 +135,12 @@ function item(overrides: Partial<FakeItem> = {}): FakeItem {
   };
 }
 
-async function drop(target: FakeItem) {
+async function drop(target: FakeItem, args?: Record<string, string>) {
   writeFileSync(join(dir, 'state.json'), JSON.stringify({ items: [target], commands: [] }));
   const response = await handler(
-    target.kind === 'task'
+    (args ?? (target.kind === 'task'
       ? { id: target.id, itemType: 'task', newStatus: 'dropped' }
-      : { id: target.id, itemType: 'project', newProjectStatus: 'dropped' },
+      : { id: target.id, itemType: 'project', newProjectStatus: 'dropped' })) as never,
     {} as never,
   );
   const state = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'));
@@ -131,23 +157,33 @@ async function drop(target: FakeItem) {
 for (const [label, target] of [
   ['a task in a project', item()],
   ['an inbox task', item({ container: 'inbox' })],
-  ['a project', item({ kind: 'project' })],
 ] as const) {
   test(`drop of ${label} marks it dropped and changes nothing else`, async () => {
     const result = await drop(target);
 
     assert.equal(result.isError, false, result.text);
-    assert.match(result.text, /updated successfully/);
+    assert.match(result.text, /updated successfully \(status \(dropped\), ID fake-item\)/);
     assert.deepEqual(result.mutations, ['mark dropped foundItem']);
     assert.deepEqual(result.items, [{ ...target, dropped: true }]);
   });
 }
+
+test('drop of a project sets its status to dropped', async () => {
+  const target = item({ kind: 'project' });
+  const result = await drop(target);
+
+  assert.equal(result.isError, false, result.text);
+  assert.deepEqual(result.mutations, ['set status of foundItem to dropped status']);
+  assert.deepEqual(result.items, [{ ...target, status: 'dropped status' }]);
+});
 
 test('drop of a repeating task drops this occurrence and keeps the series', async () => {
   const target = item({ repeats: true });
   const result = await drop(target);
 
   assert.equal(result.isError, false, result.text);
+  assert.match(result.text, /this occurrence dropped; the series continues, ID fake-item/);
+  assert.doesNotMatch(result.text, /status \(dropped\)/);
   assert.deepEqual(result.mutations, ['mark dropped foundItem']);
   assert.deepEqual(result.items, [
     { ...target, dueDate: 'next repetition' },
@@ -166,3 +202,23 @@ for (const kind of ['task', 'project'] as const) {
     assert.deepEqual(result.items, [target]);
   });
 }
+
+test('a task still live after the drop, with no repetition rule, is an error', async () => {
+  const target = item({ ignoresDrop: true });
+  const result = await drop(target);
+
+  assert.equal(result.isError, true, result.text);
+  assert.match(result.text, /Task fake-item was not dropped/);
+  assert.doesNotMatch(result.text, /success/);
+});
+
+test('an ID that is not found does not fall back to the name', async () => {
+  const target = item();
+  const result = await drop(target, {
+    id: 'stale-id', name: target.name, itemType: 'task', newStatus: 'dropped',
+  });
+
+  assert.equal(result.isError, true, result.text);
+  assert.equal(result.text, 'Task not found with ID "stale-id".');
+  assert.deepEqual(result.items, [target]);
+});
