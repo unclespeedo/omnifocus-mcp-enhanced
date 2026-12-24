@@ -373,8 +373,8 @@ ${datePreamble}
 `;
       } else if (params.newStatus === 'dropped') {
         script += `
-          -- Mark task as dropped
-          set dropped of foundItem to true
+          -- Mark task as dropped (the dropped property is read-only)
+          mark dropped foundItem
           set end of changedProperties to "status (dropped)"
 `;
       } else if (params.newStatus === 'incomplete') {
@@ -467,11 +467,14 @@ ${datePreamble}
     if (params.newProjectStatus !== undefined) {
       const statusValue = params.newProjectStatus === 'active' ? 'active status' :
         params.newProjectStatus === 'completed' ? 'done status' :
-          params.newProjectStatus === 'dropped' ? 'dropped status' :
-            'on hold status';
+          'on hold status';
+      // Dropping goes through the command, which keeps a repeating series alive.
+      const statusCommand = params.newProjectStatus === 'dropped'
+        ? 'mark dropped foundItem'
+        : `set status of foundItem to ${statusValue}`;
       script += `
           -- Update project status
-          set status of foundItem to ${statusValue}
+          ${statusCommand}
           set end of changedProperties to "status"
 `;
     }
