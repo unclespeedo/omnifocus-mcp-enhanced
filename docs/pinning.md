@@ -176,9 +176,10 @@ node scripts/live-verify.mjs --server <pinned-dir>/dist/server.js \
 
 This procedure (checkout at a tag, `git describe --exact-match`, SHA check, build, live
 read checks) was first exercised on a local, unpushed tag
-([#14](https://github.com/unclespeedo/omnifocus-mcp-enhanced/pull/14)). Claude Code now runs the current pin from its real configuration. Every
-`outputSchema` and input schema declares JSON Schema draft-07; Claude Code loads them, and
-it is not verified which other clients do (see
+([#14](https://github.com/unclespeedo/omnifocus-mcp-enhanced/pull/14)). Claude Code now
+runs the current pin from its real configuration. Every `outputSchema` and input schema
+declares JSON Schema draft-07; Claude Code loads them, and it is not verified which other
+clients do (see
 [#15](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/15)).
 
 ## Upstream npm releases
