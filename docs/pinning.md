@@ -36,7 +36,8 @@ CI used to be red because an `npm audit` failure
 ([#9](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/9)) skipped
 `npm test`. Tests now run on their own, and the audit is a separate non-blocking job
 with its one remaining advisory recorded in [`audit-exceptions.md`](audit-exceptions.md).
-The justification for a pin is still the `npm test` run plus the results table above.
+The justification for a pin is still the `npm test` run plus the results table in
+[`live-verification.md`](live-verification.md).
 
 ## Current pin
 
@@ -63,7 +64,8 @@ Superseded:
   re-run.
 - `gtd-mcp-2.4.0` (commit `fdd39a4`): the same source as `-1`, but the older lockfile that
   `npm audit` flags ([#9](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/9)).
-  The results table above was recorded on this build.
+  The results table in [`live-verification.md`](live-verification.md) was recorded on this
+  source.
 
 ## Tag naming
 
@@ -145,7 +147,7 @@ Build once. Do not rebuild, pull or switch branches in the pinned directory.
 Or with Claude Code:
 
 ```bash
-claude mcp add omnifocus-enhanced -- node "<pinned-dir>/dist/server.js"
+claude mcp add --scope user omnifocus-enhanced -- node "<pinned-dir>/dist/server.js"
 ```
 
 Use an absolute path. Keep the real path in the consuming repository's own notes, not in
@@ -173,8 +175,8 @@ node scripts/live-verify.mjs --server <pinned-dir>/dist/server.js \
 ```
 
 This procedure (checkout at a tag, `git describe --exact-match`, SHA check, build, live
-read checks) was first exercised on the commit now tagged `gtd-mcp-2.4.0-1`, using a throwaway
-MCP config. Claude Code now runs the current pin from its real configuration. Every
+read checks) was first exercised on a local, unpushed tag
+([#14](https://github.com/unclespeedo/omnifocus-mcp-enhanced/pull/14)). Claude Code now runs the current pin from its real configuration. Every
 `outputSchema` and input schema declares JSON Schema draft-07; Claude Code loads them, and
 it is not verified which other clients do (see
 [#15](https://github.com/unclespeedo/omnifocus-mcp-enhanced/issues/15)).
